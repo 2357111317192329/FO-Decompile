@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "fo",
+  "version": "6.8",
+  "name": "FO",
+  "description": "FO 生存辅助全自动插件：鞘翅全自动采集、自动种树、自动扔垃圾、自动挖沙、自动挖矿、自动LogPlus、FO 杀戮光环、FO 古城战利品搜索、FO 自动搬运。",
+  "authors": [
+    "jialebot6666"
+  ],
+  "contact": {
+    "sources": "https://github.com/jialebot6666/FO"
+  },
+  "icon": "assets/template/icon.png",
+  "environment": "client",
+  "accessWidener": "fo.accesswidener",
+  "entrypoints": {
+    "meteor": [
+      "com.fo.addon.AddonTemplate"
+    ]
+  },
+  "custom": {
+    "meteor-client:color": "225,25,25",
+    "modmenu": {
+      "parent": {
+        "id": "meteor-client"
+      }
+    }
+  },
+  "depends": {
+    "java": ">=21",
+    "minecraft": "1.21.11",
+    "meteor-client": "*"
+  }
+}

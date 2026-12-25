@@ -1,0 +1,58 @@
+package com.fo.addon.pathing;
+
+import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+
+public class NopPathManager implements IPathManager {
+   @Override
+   public boolean isPathing() {
+      return false;
+   }
+
+   @Override
+   public void stop() {
+   }
+
+   @Override
+   public void moveTo(BlockPos pos, boolean ignoreY) {
+   }
+
+   @Override
+   public void mine(Block... blocks) {
+   }
+
+   @Override
+   public void pickupItems(Predicate<ItemStack> filter) {
+   }
+
+   @Override
+   public void protectShulkerBoxes(boolean protect) {
+   }
+
+   @Override
+   public boolean isMining() {
+      return false;
+   }
+
+   @Override
+   public void applyMiningAvoidance(boolean avoidMobs, boolean avoidBlocks) {
+   }
+
+   @Override
+   public void resetMiningAvoidance() {
+   }
+
+   @Override
+   public void setAutoTool(boolean enabled) {
+   }
+
+   @Override
+   public void setMineScanDroppedItems(boolean enabled) {
+   }
+
+   @Override
+   public void setMiningYRange(int minY, int maxY) {
+   }
+}
