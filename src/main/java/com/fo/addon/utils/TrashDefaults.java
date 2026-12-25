@@ -3,7 +3,7 @@ package com.fo.addon.utils;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
 public final class TrashDefaults {
@@ -79,7 +79,7 @@ public final class TrashDefaults {
       List<Item> out = new ArrayList<>(DEFAULT_WHITELIST_IDS.size());
 
       for (String id : DEFAULT_WHITELIST_IDS) {
-         Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(id));
+         Item item = BuiltInRegistries.ITEM.getValue(ResourceLocation.tryParse(id));
          if (item != null) {
             out.add(item);
          }

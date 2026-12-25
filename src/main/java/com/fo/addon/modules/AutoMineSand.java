@@ -39,7 +39,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -1022,7 +1022,7 @@ public class AutoMineSand extends Module {
    }
 
    private Item foodItem() {
-      return BuiltInRegistries.ITEM.getValue(Identifier.tryParse(this.foodType.get().itemId));
+      return BuiltInRegistries.ITEM.getValue(ResourceLocation.tryParse(this.foodType.get().itemId));
    }
 
    private int foodCount(Item item) {

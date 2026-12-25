@@ -29,7 +29,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -1887,7 +1887,7 @@ public class AutoMining extends Module {
 
    private boolean isDeepDark(BlockPos pos) {
       ResourceKey<Biome> key = this.mc.level.getBiome(pos).unwrapKey().orElse(null);
-      return key != null && key.equals(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("minecraft", "deep_dark")));
+      return key != null && key.equals(ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("minecraft", "deep_dark")));
    }
 
    private void waitTicks(AutoMining.MiningState backTo, int ticks) {

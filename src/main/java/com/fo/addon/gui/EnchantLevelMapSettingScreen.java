@@ -8,7 +8,7 @@ import meteordevelopment.meteorclient.gui.widgets.containers.WTable;
 import meteordevelopment.meteorclient.gui.widgets.input.WIntEdit;
 import meteordevelopment.meteorclient.gui.widgets.input.WTextBox;
 import meteordevelopment.meteorclient.settings.Setting;
-import org.apache.commons.lang3.Strings;
+import org.apache.commons.lang3.StringUtils;
 
 public class EnchantLevelMapSettingScreen extends WindowScreen {
    private final Setting<Object2IntMap<String>> setting;
@@ -35,7 +35,7 @@ public class EnchantLevelMapSettingScreen extends WindowScreen {
 
    private void initTable() {
       for (EnchantList.Entry entry : EnchantList.VANILLA) {
-         if (Strings.CI.contains(entry.name(), this.filterText) || Strings.CI.contains(entry.id(), this.filterText)) {
+         if (StringUtils.containsIgnoreCase(entry.name(), this.filterText) || StringUtils.containsIgnoreCase(entry.id(), this.filterText)) {
             this.table.add(this.theme.label(entry.name())).expandCellX().widget().tooltip = entry.id();
             int current = this.setting.get().getInt(entry.id());
             WIntEdit level = this.theme.intEdit(current, 0, entry.maxLevel(), true);

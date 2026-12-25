@@ -244,7 +244,7 @@ public class AutoTrash extends Module {
       Map<String, Integer> out = new HashMap<>();
 
       for (Entry<Holder<Enchantment>> entry : enchantments.entrySet()) {
-         entry.getKey().unwrapKey().ifPresent(key -> out.put(key.identifier().toString(), entry.getIntValue()));
+         entry.getKey().unwrapKey().ifPresent(key -> out.put(key.location().toString(), entry.getIntValue()));
       }
 
       return out;

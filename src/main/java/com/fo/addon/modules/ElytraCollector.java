@@ -58,7 +58,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -2668,7 +2668,7 @@ public class ElytraCollector extends Module {
          if (p.length < 3) {
             this.warning("物资配置格式错误: " + entry);
          } else {
-            Identifier id = Identifier.tryParse(p[0].trim());
+            ResourceLocation id = ResourceLocation.tryParse(p[0].trim());
             if (id != null && BuiltInRegistries.ITEM.getValue(id) != Items.AIR) {
                try {
                   out.add(new ElytraCollector.SupplyRule(BuiltInRegistries.ITEM.getValue(id), Integer.parseInt(p[1].trim()), Integer.parseInt(p[2].trim())));

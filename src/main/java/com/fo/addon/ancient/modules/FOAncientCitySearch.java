@@ -605,7 +605,7 @@ public class FOAncientCitySearch extends Module {
       Map<String, Integer> out = new HashMap<>();
 
       for (Entry<Holder<Enchantment>> entry : enchantments.entrySet()) {
-         entry.getKey().unwrapKey().ifPresent(key -> out.put(key.identifier().toString(), entry.getIntValue()));
+         entry.getKey().unwrapKey().ifPresent(key -> out.put(key.location().toString(), entry.getIntValue()));
       }
 
       return out;
@@ -696,7 +696,7 @@ public class FOAncientCitySearch extends Module {
       }
 
       String server = this.mc.getCurrentServer() != null ? this.mc.getCurrentServer().ip : "单人";
-      return server + "|" + this.mc.level.dimension().identifier();
+      return server + "|" + this.mc.level.dimension().location();
    }
 
    private boolean isSearchHit(BlockPos pos) {
