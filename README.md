@@ -1,4 +1,4 @@
-# FO 6.8 (Minecraft 1.21.11)
+# FO 6.8 (Minecraft 26.1.2)
 
 Decompiled and deobfuscated source project for the FO Meteor Client addon.
 

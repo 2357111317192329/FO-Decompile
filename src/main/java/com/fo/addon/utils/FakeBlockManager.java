@@ -42,7 +42,7 @@ public final class FakeBlockManager {
 
    private static int nextSequence() {
       BlockStatePredictionHandler re = mc.level.getBlockStatePredictionHandler().startPredicting();
-      int seq = re.currentSequenceNr;
+      int seq = re.currentSequence();
       re.close();
       return seq;
    }

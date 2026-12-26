@@ -52,7 +52,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -1540,7 +1540,7 @@ public class StashMover extends Module {
                this.closeScreen();
                this.enterStuck("珍珠箱里没有珍珠");
             } else {
-               this.clickSlot(slot, ClickType.QUICK_MOVE);
+               this.clickSlot(slot, ContainerInput.QUICK_MOVE);
                this.cooldown = Math.max(1, this.clickDelay.get());
             }
          } else if (this.goOpenChest(chestPos)) {
@@ -1578,7 +1578,7 @@ public class StashMover extends Module {
                this.closeScreen();
                this.afterPutBack();
             } else {
-               this.clickSlot(slot, ClickType.QUICK_MOVE);
+               this.clickSlot(slot, ContainerInput.QUICK_MOVE);
                this.cooldown = Math.max(1, this.clickDelay.get());
             }
          }
@@ -1681,7 +1681,7 @@ public class StashMover extends Module {
                this.finishDualUnload();
             } else {
                this.unloadedSomething = true;
-               this.clickSlot(slot, ClickType.QUICK_MOVE);
+               this.clickSlot(slot, ContainerInput.QUICK_MOVE);
                this.cooldown = Math.max(1, this.clickDelay.get());
                this.progress();
             }
@@ -2029,7 +2029,7 @@ public class StashMover extends Module {
                this.finishTrioUnload();
             } else {
                this.unloadedSomething = true;
-               this.clickSlot(slot, ClickType.QUICK_MOVE);
+               this.clickSlot(slot, ContainerInput.QUICK_MOVE);
                this.cooldown = Math.max(1, this.clickDelay.get());
                this.progress();
             }
@@ -2175,7 +2175,7 @@ public class StashMover extends Module {
                         return;
                      }
 
-                     this.clickSlot(this.restockChestSlot, ClickType.PICKUP);
+                     this.clickSlot(this.restockChestSlot, ContainerInput.PICKUP);
                      this.restockPhase = 1;
                      this.restockPutbackTries = 0;
                      this.cooldown = Math.max(1, this.clickDelay.get());
@@ -2183,7 +2183,7 @@ public class StashMover extends Module {
                      break;
                   case 1:
                      if (this.restockStepsLeft > 0 && this.cursorPearlCount() > 0) {
-                        this.clickSlot(this.restockInvSlot, ClickType.PICKUP, 1);
+                        this.clickSlot(this.restockInvSlot, ContainerInput.PICKUP, 1);
                         this.restockStepsLeft--;
                         this.cooldown = Math.max(1, this.clickDelay.get());
                         this.progress();
@@ -2202,7 +2202,7 @@ public class StashMover extends Module {
 
                      int putback = this.putbackSlot();
                      if (putback >= 0) {
-                        this.clickSlot(putback, ClickType.PICKUP);
+                        this.clickSlot(putback, ContainerInput.PICKUP);
                      }
 
                      this.restockPutbackTries++;
@@ -2212,7 +2212,7 @@ public class StashMover extends Module {
                         this.warning("珍珠放不回箱子，改塞进背包空格");
                         int inv = this.findEmptyInventorySlot();
                         if (inv >= 0) {
-                           this.clickSlot(inv, ClickType.PICKUP);
+                           this.clickSlot(inv, ContainerInput.PICKUP);
                         }
                      }
                      break;
@@ -3559,14 +3559,14 @@ public class StashMover extends Module {
       return -1;
    }
 
-   private void clickSlot(int slot, ClickType type) {
+   private void clickSlot(int slot, ContainerInput type) {
       this.clickSlot(slot, type, 0);
    }
 
-   private void clickSlot(int slot, ClickType type, int button) {
+   private void clickSlot(int slot, ContainerInput type, int button) {
       AbstractContainerMenu handler = this.containerHandler();
       if (handler != null) {
-         this.mc.gameMode.handleInventoryMouseClick(handler.containerId, slot, button, type, this.mc.player);
+         this.mc.gameMode.handleContainerInput(handler.containerId, slot, button, type, this.mc.player);
       }
    }
 
@@ -3588,7 +3588,7 @@ public class StashMover extends Module {
          if (!stack.isEmpty()) {
             anyItem = true;
             if (!this.onlyShulker.get() || StashPearlLogic.isShulkerBoxId(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())) {
-               this.clickSlot(i, ClickType.QUICK_MOVE);
+               this.clickSlot(i, ContainerInput.QUICK_MOVE);
                if (StashPearlLogic.isShulkerBoxId(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())) {
                   StashStats.get().addShulkers(stack.getCount());
                }
@@ -3681,7 +3681,7 @@ public class StashMover extends Module {
                   StashStats.get().addShulkers(stack.getCount());
                }
 
-               this.clickSlot(i, ClickType.QUICK_MOVE);
+               this.clickSlot(i, ContainerInput.QUICK_MOVE);
                clicked = true;
             }
          }
@@ -3706,7 +3706,7 @@ public class StashMover extends Module {
 
       for (int i = size - 36; i < size; i++) {
          if (this.isUnloadCandidate(handler.getSlot(i).getItem())) {
-            this.clickSlot(i, ClickType.QUICK_MOVE);
+            this.clickSlot(i, ContainerInput.QUICK_MOVE);
             clicked = true;
          }
       }
@@ -3732,7 +3732,7 @@ public class StashMover extends Module {
       for (int i = size - 36; i < size; i++) {
          ItemStack stack = handler.getSlot(i).getItem();
          if (!stack.isEmpty() && StashMoveLogic.shouldStoreInEnder(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())) {
-            this.clickSlot(i, ClickType.QUICK_MOVE);
+            this.clickSlot(i, ContainerInput.QUICK_MOVE);
             clicked = true;
          }
       }
@@ -3751,7 +3751,7 @@ public class StashMover extends Module {
 
       for (int i = 0; i < size - 36; i++) {
          if (!handler.getSlot(i).getItem().isEmpty()) {
-            this.clickSlot(i, ClickType.QUICK_MOVE);
+            this.clickSlot(i, ContainerInput.QUICK_MOVE);
             clicked = true;
          }
       }
@@ -4025,7 +4025,7 @@ public class StashMover extends Module {
                this.enderPutDone = true;
                return false;
             } else {
-               this.clickSlot(slot, ClickType.QUICK_MOVE);
+               this.clickSlot(slot, ContainerInput.QUICK_MOVE);
                this.cooldown = Math.max(1, this.clickDelay.get());
                this.progress();
                return true;
@@ -4111,7 +4111,7 @@ public class StashMover extends Module {
                this.enderTakeDone = true;
                return false;
             } else {
-               this.clickSlot(slot, ClickType.QUICK_MOVE);
+               this.clickSlot(slot, ContainerInput.QUICK_MOVE);
                this.cooldown = Math.max(1, this.clickDelay.get());
                this.progress();
                return true;

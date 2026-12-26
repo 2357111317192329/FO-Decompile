@@ -79,7 +79,7 @@ public final class BlockClicker {
 
    private static void sendSequencedPacket(InteractionHand hand, BlockHitResult result) {
       BlockStatePredictionHandler pending = mc.level.getBlockStatePredictionHandler().startPredicting();
-      int sequence = pending.currentSequenceNr;
+      int sequence = pending.currentSequence();
       pending.close();
       mc.getConnection().send(new ServerboundUseItemOnPacket(hand, result, sequence));
    }

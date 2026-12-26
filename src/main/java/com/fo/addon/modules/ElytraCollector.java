@@ -67,7 +67,7 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.item.BlockItem;
@@ -1336,7 +1336,7 @@ public class ElytraCollector extends Module {
             for (ElytraCollector.SupplyRule r : this.parseSupplies()) {
                int have = this.countItem(r.item);
                if (have < r.min) {
-                  sb.append(r.item.getName().getString()).append("(").append(have).append("/").append(r.min).append(") ");
+                  sb.append(r.item.getName(r.item.getDefaultInstance()).getString()).append("(").append(have).append("/").append(r.min).append(") ");
                }
             }
 
@@ -1673,7 +1673,7 @@ public class ElytraCollector extends Module {
                   if (this.firstEmptyContainerSlot(sh, rows) == -1) {
                      this.stopTask("末影箱已满，无法归还潜影盒，停止任务.");
                   } else {
-                     this.click(ClickType.QUICK_MOVE, screenSlot);
+                     this.click(ContainerInput.QUICK_MOVE, screenSlot);
                      this.boxInventorySlot = -1;
                   }
                } else {
@@ -1685,7 +1685,7 @@ public class ElytraCollector extends Module {
                      if (!st.isEmpty()) {
                         nonEmpty++;
                         if (items.length() < 80) {
-                           items.append(st.getItem().getName().getString()).append("(").append(st.getCount()).append(") ");
+                           items.append(st.getItem().getName(st.getItem().getDefaultInstance()).getString()).append("(").append(st.getCount()).append(") ");
                         }
                      }
                   }
@@ -1760,8 +1760,8 @@ public class ElytraCollector extends Module {
                               if (!this.isShulkerBox(st)) {
                                  if (!this.takeFailedItems.contains(st.getItem()) && this.needsItem(st.getItem())) {
                                     this.supplyScanStart = i + 1;
-                                    this.click(ClickType.QUICK_MOVE, i);
-                                    this.info("存储: 从末影箱直接拿取散放物资 " + st.getItem().getName().getString() + ".");
+                                    this.click(ContainerInput.QUICK_MOVE, i);
+                                    this.info("存储: 从末影箱直接拿取散放物资 " + st.getItem().getName(st.getItem().getDefaultInstance()).getString() + ".");
                                  } else {
                                     this.supplyScanStart = i + 1;
                                  }
@@ -2019,7 +2019,7 @@ public class ElytraCollector extends Module {
                   this.fillIndex = src + 1;
                   this.fillStuckSlot = src;
                   this.fillStuckTicks = 0;
-                  this.click(ClickType.QUICK_MOVE, src);
+                  this.click(ContainerInput.QUICK_MOVE, src);
                }
             }
          }
@@ -2092,12 +2092,12 @@ public class ElytraCollector extends Module {
                                        this.info("存储: 背包已满，先把杂物放入盒子腾出空位.");
                                     } else {
                                        this.takeFailedItems.add(target.item);
-                                       this.info("存储: 背包无空位且无杂物可腾，补货 " + target.item.getName().getString() + " 跳过.");
+                                       this.info("存储: 背包无空位且无杂物可腾，补货 " + target.item.getName(target.item.getDefaultInstance()).getString() + " 跳过.");
                                     }
                                  }
                               } else {
                                  this.takeFailedItems.add(target.item);
-                                 this.info("存储: 盒子已满无法腾位，补货 " + target.item.getName().getString() + " 跳过.");
+                                 this.info("存储: 盒子已满无法腾位，补货 " + target.item.getName(target.item.getDefaultInstance()).getString() + " 跳过.");
                               }
                            }
 
@@ -2106,7 +2106,7 @@ public class ElytraCollector extends Module {
 
                         this.takeStuckSlot = c;
                         this.takeStuckTicks = 0;
-                        this.click(ClickType.QUICK_MOVE, c);
+                        this.click(ContainerInput.QUICK_MOVE, c);
                         return;
                      }
                   }
@@ -2247,10 +2247,10 @@ public class ElytraCollector extends Module {
       }
    }
 
-   private void click(ClickType type, int slotId) {
+   private void click(ContainerInput type, int slotId) {
       AbstractContainerMenu sh = this.mc.player.containerMenu;
       if (sh != null) {
-         this.mc.gameMode.handleInventoryMouseClick(sh.containerId, slotId, 0, type, this.mc.player);
+         this.mc.gameMode.handleContainerInput(sh.containerId, slotId, 0, type, this.mc.player);
       }
    }
 
@@ -2388,10 +2388,10 @@ public class ElytraCollector extends Module {
             this.moveSrc = op.source;
             this.moveDst = op.target;
             if (this.moveSrc == -1) {
-               this.click(ClickType.PICKUP, this.moveDst);
+               this.click(ContainerInput.PICKUP, this.moveDst);
                this.moveState = 2;
             } else {
-               this.click(ClickType.PICKUP, this.moveSrc);
+               this.click(ContainerInput.PICKUP, this.moveSrc);
                this.moveState = this.moveDst == -1 ? 3 : 1;
             }
          }
@@ -2405,7 +2405,7 @@ public class ElytraCollector extends Module {
                }
             } else if (this.moveState == 1) {
                if (!cursor.isEmpty()) {
-                  this.click(ClickType.PICKUP, this.moveDst);
+                  this.click(ContainerInput.PICKUP, this.moveDst);
                   this.moveState = 2;
                }
             } else if (this.moveState == 2 && cursor.isEmpty()) {
@@ -2541,7 +2541,7 @@ public class ElytraCollector extends Module {
 
    private int shulkerUsedSlots(ItemStack box) {
       ItemContainerContents container = box.get(DataComponents.CONTAINER);
-      return container == null ? 0 : (int)container.nonEmptyStream().count();
+      return container == null ? 0 : (int)container.nonEmptyItemCopyStream().count();
    }
 
    private Set<Item> shulkerItems(ItemStack box) {
@@ -2551,7 +2551,7 @@ public class ElytraCollector extends Module {
          return out;
       }
 
-      for (ItemStack st : (Iterable<ItemStack>)container.nonEmptyStream()::iterator) {
+      for (ItemStack st : (Iterable<ItemStack>)container.nonEmptyItemCopyStream()::iterator) {
          out.add(st.getItem());
       }
 

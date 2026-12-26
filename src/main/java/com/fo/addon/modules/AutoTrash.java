@@ -19,7 +19,7 @@ import meteordevelopment.meteorclient.utils.player.SlotUtils;
 import meteordevelopment.meteorclient.utils.render.MeteorToast;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.Holder;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -255,7 +255,7 @@ public class AutoTrash extends Module {
          int screenSlot = SlotUtils.indexToId(slot);
          this.mc
             .gameMode
-            .handleInventoryMouseClick(this.mc.player.containerMenu.containerId, screenSlot, this.dropAll.get() ? 1 : 0, ClickType.THROW, this.mc.player);
+            .handleContainerInput(this.mc.player.containerMenu.containerId, screenSlot, this.dropAll.get() ? 1 : 0, ContainerInput.THROW, this.mc.player);
       }
    }
 }

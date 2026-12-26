@@ -30,7 +30,7 @@ import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.meteorclient.utils.world.TickRate;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
@@ -434,7 +434,7 @@ public class FOKillAura extends Module {
       Rotation rotation = new Rotation(hitVec).setPriority(10);
       RotationManager.getInstance().register(rotation);
       if (this.packetAttack.get()) {
-         this.mc.getConnection().send(ServerboundInteractPacket.createAttackPacket(target, this.mc.player.isShiftKeyDown()));
+         this.mc.getConnection().send(new ServerboundAttackPacket(target.getId()));
       } else {
          this.mc.gameMode.attack(this.mc.player, target);
       }

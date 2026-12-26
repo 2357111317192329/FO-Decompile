@@ -27,8 +27,8 @@
     }
   },
   "depends": {
-    "java": ">=21",
-    "minecraft": "1.21.11",
+    "java": ">=25",
+    "minecraft": "26.1.2",
     "meteor-client": "*"
   }
 }

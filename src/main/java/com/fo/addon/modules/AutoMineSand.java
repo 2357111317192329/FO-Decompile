@@ -43,7 +43,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -1180,7 +1180,7 @@ public class AutoMineSand extends Module {
    }
 
    private void quickMove(int slot) {
-      this.mc.gameMode.handleInventoryMouseClick(this.mc.player.containerMenu.containerId, slot, 0, ClickType.QUICK_MOVE, this.mc.player);
+      this.mc.gameMode.handleContainerInput(this.mc.player.containerMenu.containerId, slot, 0, ContainerInput.QUICK_MOVE, this.mc.player);
    }
 
    private void openShulker(BlockPos pos) {

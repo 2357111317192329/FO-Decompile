@@ -34,7 +34,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
@@ -662,13 +662,13 @@ public class AutoMining extends Module {
             int invSlot = this.findInvSlot(target);
             if (invSlot == -1) {
                this.mc.player.closeContainer();
-               this.info("背包中没有可存储的" + target.getName().getString() + "，挖掉潜影盒");
+               this.info("背包中没有可存储的" + target.getName(target.getDefaultInstance()).getString() + "，挖掉潜影盒");
                this.minePos = this.placedPos;
                this.placedPos = null;
                this.state = AutoMining.MiningState.MINING_SHULKER;
             } else {
                int screenSlot = invSlot < 9 ? invSlot + 54 : invSlot + 18;
-               this.mc.gameMode.handleInventoryMouseClick(h.containerId, screenSlot, 0, ClickType.QUICK_MOVE, this.mc.player);
+               this.mc.gameMode.handleContainerInput(h.containerId, screenSlot, 0, ContainerInput.QUICK_MOVE, this.mc.player);
                this.waitTicks(AutoMining.MiningState.STORING_ITEMS, 5);
             }
          }
@@ -696,16 +696,16 @@ public class AutoMining extends Module {
             int emptyEcSlot = this.findEmptyContainerSlot(h, 0, 26);
             if (emptyEcSlot != -1) {
                int screenSlot = fullBoxSlot < 9 ? fullBoxSlot + 54 : fullBoxSlot + 18;
-               this.mc.gameMode.handleInventoryMouseClick(h.containerId, screenSlot, 0, ClickType.PICKUP, this.mc.player);
-               this.mc.gameMode.handleInventoryMouseClick(h.containerId, emptyEcSlot, 0, ClickType.PICKUP, this.mc.player);
-               this.debug("已将装满" + target.getName().getString() + "的潜影盒放入末影箱槽位 " + emptyEcSlot);
+               this.mc.gameMode.handleContainerInput(h.containerId, screenSlot, 0, ContainerInput.PICKUP, this.mc.player);
+               this.mc.gameMode.handleContainerInput(h.containerId, emptyEcSlot, 0, ContainerInput.PICKUP, this.mc.player);
+               this.debug("已将装满" + target.getName(target.getDefaultInstance()).getString() + "的潜影盒放入末影箱槽位 " + emptyEcSlot);
                this.waitTicks(AutoMining.MiningState.STORING_IN_ENDER_CHEST, 4);
             } else {
                int emptyBoxInEc = this.findEmptyShulkerInContainer(h);
                if (emptyBoxInEc != -1) {
                   int screenSlot = fullBoxSlot < 9 ? fullBoxSlot + 54 : fullBoxSlot + 18;
-                  this.mc.gameMode.handleInventoryMouseClick(h.containerId, screenSlot, 0, ClickType.PICKUP, this.mc.player);
-                  this.mc.gameMode.handleInventoryMouseClick(h.containerId, emptyBoxInEc, 0, ClickType.PICKUP, this.mc.player);
+                  this.mc.gameMode.handleContainerInput(h.containerId, screenSlot, 0, ContainerInput.PICKUP, this.mc.player);
+                  this.mc.gameMode.handleContainerInput(h.containerId, emptyBoxInEc, 0, ContainerInput.PICKUP, this.mc.player);
                   this.debug("末影箱已满，与槽位 " + emptyBoxInEc + " 的空潜影盒交换");
                   this.waitTicks(AutoMining.MiningState.STORING_IN_ENDER_CHEST, 4);
                } else {
@@ -718,11 +718,11 @@ public class AutoMining extends Module {
             int boxSlot = this.findTakableShulkerInContainer(h, target);
             if (boxSlot != -1) {
                if (this.hasEmptyInventorySlot()) {
-                  this.mc.gameMode.handleInventoryMouseClick(h.containerId, boxSlot, 0, ClickType.QUICK_MOVE, this.mc.player);
+                  this.mc.gameMode.handleContainerInput(h.containerId, boxSlot, 0, ContainerInput.QUICK_MOVE, this.mc.player);
                   this.debug("已从末影箱取出潜影盒，继续放置");
                } else if (!this.takeShulkerWithTrade(h, boxSlot, target)) {
                   this.disconnectFlag = true;
-                  this.disconnectMsg = "§c背包已满且没有可交换的" + target.getName().getString() + "，自动断开连接";
+                  this.disconnectMsg = "§c背包已满且没有可交换的" + target.getName(target.getDefaultInstance()).getString() + "，自动断开连接";
                   this.toggle();
                   return;
                }
@@ -1146,12 +1146,12 @@ public class AutoMining extends Module {
                return true;
             }
 
-            this.mc.gameMode.handleInventoryMouseClick(h.containerId, dropDiamondSlot, 0, ClickType.PICKUP, this.mc.player);
-            this.mc.gameMode.handleInventoryMouseClick(h.containerId, -999, 0, ClickType.PICKUP, this.mc.player);
+            this.mc.gameMode.handleContainerInput(h.containerId, dropDiamondSlot, 0, ContainerInput.PICKUP, this.mc.player);
+            this.mc.gameMode.handleContainerInput(h.containerId, -999, 0, ContainerInput.PICKUP, this.mc.player);
             this.info("背包已满，丢弃一组钻石以腾出空间");
          }
 
-         this.mc.gameMode.handleInventoryMouseClick(h.containerId, 0, 0, ClickType.QUICK_MOVE, this.mc.player);
+         this.mc.gameMode.handleContainerInput(h.containerId, 0, 0, ContainerInput.QUICK_MOVE, this.mc.player);
          this.tookOutBlock = true;
          this.craftActionTicks = 5;
          this.debug("取出钻石块");
@@ -1175,14 +1175,14 @@ public class AutoMining extends Module {
 
          this.clearCraftingGrid(h);
          this.craftActionTicks = this.craftWaitDelay.get();
-         this.mc.gameMode.handleInventoryMouseClick(h.containerId, diamondSlot, 0, ClickType.PICKUP, this.mc.player);
-         this.mc.gameMode.handleInventoryMouseClick(h.containerId, -999, 0, ClickType.QUICK_CRAFT, this.mc.player);
+         this.mc.gameMode.handleContainerInput(h.containerId, diamondSlot, 0, ContainerInput.PICKUP, this.mc.player);
+         this.mc.gameMode.handleContainerInput(h.containerId, -999, 0, ContainerInput.QUICK_CRAFT, this.mc.player);
 
          for (int i = 1; i <= 9; i++) {
-            this.mc.gameMode.handleInventoryMouseClick(h.containerId, i, 1, ClickType.QUICK_CRAFT, this.mc.player);
+            this.mc.gameMode.handleContainerInput(h.containerId, i, 1, ContainerInput.QUICK_CRAFT, this.mc.player);
          }
 
-         this.mc.gameMode.handleInventoryMouseClick(h.containerId, -999, 2, ClickType.QUICK_CRAFT, this.mc.player);
+         this.mc.gameMode.handleContainerInput(h.containerId, -999, 2, ContainerInput.QUICK_CRAFT, this.mc.player);
          this.returnCursorStack(h);
          this.tookOutBlock = false;
          this.info("合成格已填满，等待合成结果...");
@@ -1229,7 +1229,7 @@ public class AutoMining extends Module {
       for (int i = 1; i <= 9; i++) {
          ItemStack s = h.getSlot(i).getItem();
          if (!s.isEmpty() && s.getItem() != Items.DIAMOND) {
-            this.mc.gameMode.handleInventoryMouseClick(h.containerId, i, 0, ClickType.QUICK_MOVE, this.mc.player);
+            this.mc.gameMode.handleContainerInput(h.containerId, i, 0, ContainerInput.QUICK_MOVE, this.mc.player);
          }
       }
    }
@@ -1239,12 +1239,12 @@ public class AutoMining extends Module {
          for (int i = 0; i < 36; i++) {
             if (this.mc.player.getInventory().getItem(i).isEmpty()) {
                int screenSlot = i < 9 ? i + 37 : i + 1;
-               this.mc.gameMode.handleInventoryMouseClick(h.containerId, screenSlot, 0, ClickType.PICKUP, this.mc.player);
+               this.mc.gameMode.handleContainerInput(h.containerId, screenSlot, 0, ContainerInput.PICKUP, this.mc.player);
                return;
             }
          }
 
-         this.mc.gameMode.handleInventoryMouseClick(h.containerId, -999, 0, ClickType.PICKUP, this.mc.player);
+         this.mc.gameMode.handleContainerInput(h.containerId, -999, 0, ContainerInput.PICKUP, this.mc.player);
       }
    }
 
@@ -1252,8 +1252,8 @@ public class AutoMining extends Module {
       InventoryMenu h = this.mc.player.inventoryMenu;
       ItemStack out = h.getSlot(0).getItem();
       if (!out.isEmpty() && out.getItem() == Items.QUARTZ_BLOCK) {
-         this.mc.gameMode.handleInventoryMouseClick(h.containerId, 0, 0, ClickType.PICKUP, this.mc.player);
-         this.mc.gameMode.handleInventoryMouseClick(h.containerId, -999, 0, ClickType.PICKUP, this.mc.player);
+         this.mc.gameMode.handleContainerInput(h.containerId, 0, 0, ContainerInput.PICKUP, this.mc.player);
+         this.mc.gameMode.handleContainerInput(h.containerId, -999, 0, ContainerInput.PICKUP, this.mc.player);
          this.returnCursorStackPlayer(h);
          this.info("丢弃石英块");
       } else if (this.countQuartz(h) >= 4) {
@@ -1271,23 +1271,23 @@ public class AutoMining extends Module {
 
             for (int i = 1; i <= 4; i++) {
                if (!h.getSlot(i).getItem().isEmpty()) {
-                  this.mc.gameMode.handleInventoryMouseClick(h.containerId, i, 0, ClickType.QUICK_MOVE, this.mc.player);
+                  this.mc.gameMode.handleContainerInput(h.containerId, i, 0, ContainerInput.QUICK_MOVE, this.mc.player);
                   return;
                }
             }
          } else if (gridQuartz < 4) {
             int quartzSlot = this.findQuartzScreenSlot(h);
             if (quartzSlot != -1) {
-               this.mc.gameMode.handleInventoryMouseClick(h.containerId, quartzSlot, 0, ClickType.PICKUP, this.mc.player);
-               this.mc.gameMode.handleInventoryMouseClick(h.containerId, -999, 0, ClickType.QUICK_CRAFT, this.mc.player);
+               this.mc.gameMode.handleContainerInput(h.containerId, quartzSlot, 0, ContainerInput.PICKUP, this.mc.player);
+               this.mc.gameMode.handleContainerInput(h.containerId, -999, 0, ContainerInput.QUICK_CRAFT, this.mc.player);
 
                for (int i = 1; i <= 4; i++) {
-                  this.mc.gameMode.handleInventoryMouseClick(h.containerId, i, 1, ClickType.QUICK_CRAFT, this.mc.player);
+                  this.mc.gameMode.handleContainerInput(h.containerId, i, 1, ContainerInput.QUICK_CRAFT, this.mc.player);
                }
 
-               this.mc.gameMode.handleInventoryMouseClick(h.containerId, -999, 2, ClickType.QUICK_CRAFT, this.mc.player);
+               this.mc.gameMode.handleContainerInput(h.containerId, -999, 2, ContainerInput.QUICK_CRAFT, this.mc.player);
                if (!h.getCarried().isEmpty()) {
-                  this.mc.gameMode.handleInventoryMouseClick(h.containerId, quartzSlot, 0, ClickType.PICKUP, this.mc.player);
+                  this.mc.gameMode.handleContainerInput(h.containerId, quartzSlot, 0, ContainerInput.PICKUP, this.mc.player);
                }
 
                this.returnCursorStackPlayer(h);
@@ -1337,19 +1337,19 @@ public class AutoMining extends Module {
       if (!h.getCarried().isEmpty()) {
          for (int i = 9; i <= 35; i++) {
             if (h.getSlot(i).getItem().isEmpty()) {
-               this.mc.gameMode.handleInventoryMouseClick(h.containerId, i, 0, ClickType.PICKUP, this.mc.player);
+               this.mc.gameMode.handleContainerInput(h.containerId, i, 0, ContainerInput.PICKUP, this.mc.player);
                return;
             }
          }
 
          for (int i = 36; i <= 44; i++) {
             if (h.getSlot(i).getItem().isEmpty()) {
-               this.mc.gameMode.handleInventoryMouseClick(h.containerId, i, 0, ClickType.PICKUP, this.mc.player);
+               this.mc.gameMode.handleContainerInput(h.containerId, i, 0, ContainerInput.PICKUP, this.mc.player);
                return;
             }
          }
 
-         this.mc.gameMode.handleInventoryMouseClick(h.containerId, -999, 0, ClickType.PICKUP, this.mc.player);
+         this.mc.gameMode.handleContainerInput(h.containerId, -999, 0, ContainerInput.PICKUP, this.mc.player);
       }
    }
 
@@ -1470,7 +1470,7 @@ public class AutoMining extends Module {
                boolean allTarget = true;
                int count = 0;
 
-               for (ItemStack inner : c.nonEmptyItems()) {
+               for (ItemStack inner : c.nonEmptyItemCopyStream().toList()) {
                   if (inner.getItem() == target) {
                      count += inner.getCount();
                   } else {
@@ -1513,7 +1513,7 @@ public class AutoMining extends Module {
 
    public static boolean isShulkerEmpty(ItemStack stack) {
       ItemContainerContents c = stack.get(DataComponents.CONTAINER);
-      return c == null ? true : !c.nonEmptyItems().iterator().hasNext();
+      return c == null ? true : !c.nonEmptyItemCopyStream().toList().iterator().hasNext();
    }
 
    private int findSlot(Item item) {
@@ -1580,7 +1580,7 @@ public class AutoMining extends Module {
                boolean allFull = true;
                boolean hasTarget = false;
 
-               for (ItemStack inner : c.nonEmptyItems()) {
+               for (ItemStack inner : c.nonEmptyItemCopyStream().toList()) {
                   count++;
                   if (inner.getCount() < inner.getMaxStackSize()) {
                      allFull = false;
@@ -1623,7 +1623,7 @@ public class AutoMining extends Module {
 
       int count = 0;
 
-      for (ItemStack inner : c.nonEmptyItems()) {
+      for (ItemStack inner : c.nonEmptyItemCopyStream().toList()) {
          count++;
          if (inner.getCount() < inner.getMaxStackSize()) {
             return false;
@@ -1680,7 +1680,7 @@ public class AutoMining extends Module {
                boolean allTarget = true;
                int filled = 0;
 
-               for (ItemStack inner : c.nonEmptyItems()) {
+               for (ItemStack inner : c.nonEmptyItemCopyStream().toList()) {
                   filled++;
                   if (inner.getItem() != target) {
                      allTarget = false;
@@ -1724,9 +1724,9 @@ public class AutoMining extends Module {
       }
 
       int screenSlot = tradeSlot < 9 ? tradeSlot + 54 : tradeSlot + 18;
-      this.mc.gameMode.handleInventoryMouseClick(h.containerId, screenSlot, 0, ClickType.PICKUP, this.mc.player);
-      this.mc.gameMode.handleInventoryMouseClick(h.containerId, ecSlot, 0, ClickType.PICKUP, this.mc.player);
-      this.debug("背包已满，用" + target.getName().getString() + "交换潜影盒");
+      this.mc.gameMode.handleContainerInput(h.containerId, screenSlot, 0, ContainerInput.PICKUP, this.mc.player);
+      this.mc.gameMode.handleContainerInput(h.containerId, ecSlot, 0, ContainerInput.PICKUP, this.mc.player);
+      this.debug("背包已满，用" + target.getName(target.getDefaultInstance()).getString() + "交换潜影盒");
       return true;
    }
 

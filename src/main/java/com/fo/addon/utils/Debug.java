@@ -36,7 +36,7 @@ public class Debug {
 
    public static void chat(Object obj) {
       if (MeteorClient.mc.player != null) {
-         MeteorClient.mc.player.displayClientMessage(obj instanceof Component t ? t : Component.literal(String.valueOf(obj)), false);
+         MeteorClient.mc.player.sendSystemMessage(obj instanceof Component t ? t : Component.literal(String.valueOf(obj)));
       }
    }
 
