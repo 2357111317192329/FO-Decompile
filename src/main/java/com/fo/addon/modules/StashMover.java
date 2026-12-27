@@ -92,7 +92,7 @@ public class StashMover extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("等待确认")
-            .description("发完「拉我N」等对方回「收到N」。对方是不回复的机器人时关掉。")
+            .description("发完「拉我N」等对方回「收到N」。\n对方是不回复的机器人时关掉。")
             .defaultValue(true)
             .build()
       );
@@ -119,7 +119,7 @@ public class StashMover extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("1 tick 瞬时存取")
-            .description("测试项：开箱后所有点击压到 1 tick 完成。默认关，仅验证反作弊用。")
+            .description("测试项：开箱后所有点击压到 \n1 tick 完成。默认关，仅验证反作弊用。")
             .defaultValue(false)
             .build()
       );
@@ -192,7 +192,7 @@ public class StashMover extends Module {
       );
    private final Setting<StashMover.ChestMode> chestMode = this.sgMover
       .add(
-         ((Builder)((Builder)((Builder)((Builder)new Builder().name("待搬运方式")).description("自动搜索=扫周围箱子；单箱子=只搬目标箱；区域框选=搬框内全部。"))
+         ((Builder)((Builder)((Builder)((Builder)new Builder().name("待搬运方式")).description("自动搜索=扫周围箱子；单箱子=只搬目标箱；\n区域框选=搬框内全部。"))
                   .defaultValue(StashMover.ChestMode.SINGLE))
                .visible(() -> this.mode.get() == StashMover.Mode.MOVER))
             .build()
@@ -362,7 +362,7 @@ public class StashMover extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("自杀延时")
-            .description("确认腔室有珍珠后再等多少 tick 才自杀（1200 tick = 60 秒）。设小了珍珠会消失。")
+            .description("确认腔室有珍珠后再等多少 tick 才自杀\n（1200 tick = 60 秒）。设小了珍珠会消失。")
             .defaultValue(1200)
             .min(0)
             .sliderMax(2000)
@@ -373,7 +373,7 @@ public class StashMover extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("等待被拉超时")
-            .description("发出「拉我N」后多久没被拉走就重发（100 tick = 5 秒，最多 3 次）。")
+            .description("发出「拉我N」后多久没被拉走就重发\n（100 tick = 5 秒，最多 3 次）。")
             .defaultValue(100)
             .min(40)
             .sliderMax(400)
@@ -394,7 +394,7 @@ public class StashMover extends Module {
       );
    private final Setting<Boolean> secPearlPoint = section(this.sgPearl, "珍珠点录入");
    private final Setting<Map<String, String>> pearlPoints = this.sgPearl
-      .add(new StringMapSetting.Builder().name("珍珠点").description("玩家 ID 与活板门坐标。告示牌会自动记录，右键录入后再改名。").defaultValue(new LinkedHashMap<>()).build());
+      .add(new StringMapSetting.Builder().name("珍珠点").description("玩家 ID 与活板门坐标。\n告示牌会自动记录，右键录入后再改名。").defaultValue(new LinkedHashMap<>()).build());
    private final Setting<Boolean> setupMode = this.sgPearl
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
@@ -441,7 +441,7 @@ public class StashMover extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("拉珍珠冷却")
-            .description("拉完一次至少隔多久才接下一次请求（40 tick = 2 秒）。")
+            .description("拉完一次至少隔多久才接下一次请求\n（40 tick = 2 秒）。")
             .defaultValue(40)
             .min(0)
             .sliderMax(400)
@@ -467,7 +467,7 @@ public class StashMover extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("赶路超时")
-            .description("去珍珠点最多走多久（200 tick = 10 秒），超时放弃。")
+            .description("去珍珠点最多走多久\n（200 tick = 10 秒），超时放弃。")
             .defaultValue(200)
             .min(20)
             .sliderMin(20)
@@ -865,7 +865,7 @@ public class StashMover extends Module {
    }
 
    public StashMover() {
-      super(AddonTemplate.CATEGORY, "FO 自动搬运", "珍珠超穿自动搬运：双号搬运/拉珍珠、三号模式（1搬运+2拉珍珠）。⚠️ 双号搬运模式的出生点必须设在待搬运箱旁边（箱子搜索半径最大 20 格）。");
+      super(AddonTemplate.CATEGORY, "FO 自动搬运", "珍珠超穿自动搬运：\n双号搬运/拉珍珠、三号模式（1搬运+2拉珍珠）。\n⚠️ 双号搬运模式的出生点必须设在\n待搬运箱旁边（箱子搜索半径最大 20 格）。");
    }
 
    @Override

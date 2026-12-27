@@ -13,6 +13,9 @@ import com.fo.addon.utils.StandSpotLogic;
 import com.fo.addon.utils.StoreOpenLogic;
 import com.fo.addon.utils.StoreSlotLogic;
 import com.fo.addon.utils.SupplyFingerprintLogic;
+import com.fo.addon.utils.TrashDefaults;
+import com.fo.addon.utils.TrashLinkConfig;
+import com.fo.addon.utils.TrashLinkSettings;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -59,13 +62,14 @@ public class AutoMineSand extends Module {
    private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
    private final SettingGroup sgSupply = this.settings.createGroup("FO补给盒");
    private final SettingGroup sgStore = this.settings.createGroup("存沙");
+   private final SettingGroup sgAutoTrash = this.settings.createGroup("自动扔垃圾");
    private final Setting<Integer> searchRadius = this.sgGeneral
       .add(new Builder().name("搜索半径").description("搜索沙子/潜影盒的半径").defaultValue(32).min(4).max(200).sliderMin(8).sliderMax(64).build());
    private final Setting<Boolean> autoKillAura = this.sgGeneral
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("联动杀戮光环")
-            .description("开启自动挖沙时同步开启 FO 杀戮光环，关闭时同步关闭（成对联动）")
+            .description("开启自动挖沙时同步开启 FO 杀戮光环，\n关闭时同步关闭（成对联动）")
             .defaultValue(true)
             .build()
       );
@@ -133,7 +137,17 @@ public class AutoMineSand extends Module {
       );
    private final Setting<Boolean> highlightBoxes = this.sgStore
       .add(new meteordevelopment.meteorclient.settings.BoolSetting.Builder().name("高亮潜影盒").description("在世界中高亮补给盒和存沙盒").defaultValue(true).build());
+   private final Setting<Boolean> autoTrash = this.sgAutoTrash
+      .add(
+         new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            .name("启用自动扔垃圾")
+            .description("联动开启 FO 自动扔垃圾，\n使用下方配置的模式与白/黑名单；\n关闭时不影响 AutoTrash 模块自身状态.")
+            .defaultValue(false)
+            .build()
+      );
+   private final TrashLinkSettings trashLinkSettings = new TrashLinkSettings(this.sgAutoTrash, TrashDefaults.toItems(Items.SAND), this.autoTrash::get);
    private AutoMineSand.State state = AutoMineSand.State.MINING;
+   private boolean linkedTrash = false;
    private int tickTimer = 0;
    private int shulkerWaitTimer = 0;
    private boolean waitingShulkerOpen = false;
@@ -178,9 +192,22 @@ public class AutoMineSand extends Module {
          this.error("Baritone 不可用！");
          this.toggle();
       } else {
-         AutoTrash trash = Modules.get().get(AutoTrash.class);
-         if (trash != null) {
-            trash.enableForMineSandLink();
+         if (this.autoTrash.get()) {
+            AutoTrash trash = Modules.get().get(AutoTrash.class);
+            if (trash != null) {
+               TrashLinkConfig config = this.trashLinkSettings.toConfig();
+               trash.enableForLink(this, config);
+               this.linkedTrash = true;
+               this.info(
+                  "已联动开启 FO 自动扔垃圾（模式: "
+                     + config.mode()
+                     + "，白名单 "
+                     + config.whitelist().size()
+                     + " 项，黑名单 "
+                     + config.blacklist().size()
+                     + " 项）."
+               );
+            }
          }
 
          if (this.autoKillAura.get()) {
@@ -227,9 +254,13 @@ public class AutoMineSand extends Module {
 
    @Override
    public void onDeactivate() {
-      AutoTrash trash = Modules.get().get(AutoTrash.class);
-      if (trash != null) {
-         trash.disableForMineSandLink();
+      if (this.linkedTrash) {
+         AutoTrash trash = Modules.get().get(AutoTrash.class);
+         if (trash != null) {
+            trash.disableForLink(this);
+         }
+
+         this.linkedTrash = false;
       }
 
       if (this.autoKillAura.get()) {

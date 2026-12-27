@@ -52,7 +52,7 @@ public class AutoLog extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("传送门停留刻数")
-            .description("在传送门内超过多少 tick 自动下线 (穿过传送门约需 80 tick).")
+            .description("在传送门内超过多少 tick 自动下线 \n(穿过传送门约需 80 tick).")
             .defaultValue(30)
             .min(1)
             .sliderMax(70)
@@ -126,7 +126,7 @@ public class AutoLog extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("重连等待秒数")
-            .description("重连前等待的秒数 (会临时覆盖 Meteor 的自动重连设置).")
+            .description("重连前等待的秒数 (会临时覆盖 \nMeteor 的自动重连设置).")
             .defaultValue(60)
             .min(10)
             .sliderMin(10)
@@ -140,7 +140,7 @@ public class AutoLog extends Module {
    private boolean waitingForReconnection = false;
 
    public AutoLog() {
-      super(AddonTemplate.CATEGORY, "FO 自动LogPlus", "多种触发条件下自动断开服务器: 低于Y / 护甲耐久低 / 传送门超时 / 靠近坐标 / 服务器无响应.");
+      super(AddonTemplate.CATEGORY, "FO 自动LogPlus", "多种触发条件下自动断开服务器: 低于Y / \n护甲耐久低 / 传送门超时 / 靠近坐标 / 服务器无响应.");
    }
 
    @Override

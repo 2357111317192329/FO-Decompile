@@ -144,7 +144,8 @@ public class BaritonePathManager implements IPathManager {
    @Override
    public void mine(Block... blocks) {
       try {
-         this.mineM.invoke(this.mineProcessM.invoke(this.baritone), blocks);
+         // Keep the block array as one argument; otherwise Method.invoke spreads it as varargs.
+         this.mineM.invoke(this.mineProcessM.invoke(this.baritone), (Object)blocks);
       } catch (ReflectiveOperationException var3) {
       }
    }

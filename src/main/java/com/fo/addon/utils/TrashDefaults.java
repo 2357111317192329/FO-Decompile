@@ -1,6 +1,7 @@
 package com.fo.addon.utils;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -76,7 +77,11 @@ public final class TrashDefaults {
    }
 
    public static List<Item> toItems() {
-      List<Item> out = new ArrayList<>(DEFAULT_WHITELIST_IDS.size());
+      return toItems(new Item[0]);
+   }
+
+   public static List<Item> toItems(Item... extras) {
+      LinkedHashSet<Item> out = new LinkedHashSet<>(DEFAULT_WHITELIST_IDS.size() + (extras == null ? 0 : extras.length));
 
       for (String id : DEFAULT_WHITELIST_IDS) {
          Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(id));
@@ -85,10 +90,14 @@ public final class TrashDefaults {
          }
       }
 
-      return out;
-   }
+      if (extras != null) {
+         for (Item extra : extras) {
+            if (extra != null) {
+               out.add(extra);
+            }
+         }
+      }
 
-   public static boolean shouldFillDefault(List<?> current) {
-      return current == null || current.isEmpty();
+      return new ArrayList<>(out);
    }
 }

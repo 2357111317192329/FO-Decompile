@@ -7,6 +7,9 @@ import com.fo.addon.utils.FacingLogic;
 import com.fo.addon.utils.InteractionUtils;
 import com.fo.addon.utils.PickupNextLogic;
 import com.fo.addon.utils.PickupTimeoutLogic;
+import com.fo.addon.utils.TrashDefaults;
+import com.fo.addon.utils.TrashLinkConfig;
+import com.fo.addon.utils.TrashLinkSettings;
 import java.util.ArrayList;
 import java.util.List;
 import meteordevelopment.meteorclient.events.world.TickEvent.Post;
@@ -62,29 +65,35 @@ import net.minecraft.world.phys.Vec3;
 
 public class AutoMining extends Module {
    private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
+   private final SettingGroup sgAutoTrash = this.settings.createGroup("自动扔垃圾");
    private final Setting<AutoMining.MiningMode> miningMode = this.sgGeneral
       .add(((Builder)((Builder)((Builder)new Builder().name("挖矿模式")).description("钻石（主世界）或远古残骸（下界）.")).defaultValue(AutoMining.MiningMode.DIAMOND)).build());
    private final Setting<Boolean> debrisYRange = this.sgGeneral
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("残骸Y范围限制")
-            .description("远古残骸模式限制挖掘 Y 8~22（残骸生成区间）；关闭则仅限制最低 Y=6 防挖穿基岩")
+            .description("远古残骸模式限制挖掘 Y 8~22（残骸生成区间）；\n关闭则仅限制最低 Y=6 防挖穿基岩")
             .defaultValue(true)
             .build()
       );
-   private final Setting<Boolean> autoTrash = this.sgGeneral
+   private final Setting<Boolean> autoTrash = this.sgAutoTrash
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
-            .name("自动扔垃圾")
-            .description("联动开启自动扔垃圾（白名单模式，确保石英在保留列表；石英块会主动丢弃）.")
-            .defaultValue(true)
+            .name("启用自动扔垃圾")
+            .description("联动开启 FO 自动扔垃圾，\n使用下方配置的模式与白/黑名单；\n关闭时不影响 AutoTrash 模块自身状态.")
+            .defaultValue(false)
             .build()
       );
+   private final TrashLinkSettings trashLinkSettings = new TrashLinkSettings(
+      this.sgAutoTrash,
+      TrashDefaults.toItems(Items.QUARTZ, Items.DIAMOND, Items.DIAMOND_BLOCK, Items.ANCIENT_DEBRIS),
+      this.autoTrash::get
+   );
    private final Setting<Boolean> autoKillAura = this.sgGeneral
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("联动杀戮光环")
-            .description("开启自动挖矿时同步开启 FO 杀戮光环，关闭时同步关闭（成对联动）")
+            .description("开启自动挖矿时同步开启 FO 杀戮光环，\n关闭时同步关闭（成对联动）")
             .defaultValue(true)
             .build()
       );
@@ -94,7 +103,7 @@ public class AutoMining extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("怪物避让")
-            .description("设置 Baritone 怪物避让（探测半径/系数/刷怪笼避让）.")
+            .description("设置 Baritone 怪物避让\n（探测半径/系数/刷怪笼避让）.")
             .defaultValue(true)
             .build()
       );
@@ -102,7 +111,7 @@ public class AutoMining extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("方块避让")
-            .description("设置 Baritone 避让深暗之域方块与刷怪笼，防止挖到监守者相关方块.")
+            .description("设置 Baritone 避让深暗之域方块与刷怪笼，\n防止挖到监守者相关方块.")
             .defaultValue(true)
             .build()
       );
@@ -110,7 +119,7 @@ public class AutoMining extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("深暗之域避让")
-            .description("主世界钻石模式下，检测到身处深暗之域（minecraft:deep_dark）时自动逃离到安全位置.")
+            .description("主世界钻石模式下，检测到身处\n深暗之域（minecraft:deep_dark）时\n自动逃离到安全位置.")
             .defaultValue(true)
             .build()
       );
@@ -118,7 +127,7 @@ public class AutoMining extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("捡取挖掘掉落物")
-            .description("开启后让 Baritone 在挖矿找不到新矿时把地面掉落物当目标捡起，兜住挖了没捡到的钻石/残骸.")
+            .description("开启后让 Baritone 在挖矿找不到新矿时把\n地面掉落物当目标捡起，兜住挖了没捡到的钻石/残骸.")
             .defaultValue(true)
             .build()
       );
@@ -126,7 +135,7 @@ public class AutoMining extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("镐子耐久阈值")
-            .description("镐子剩余耐久低于该值时，残骸模式自动挖石英修复（仅残骸模式生效）.")
+            .description("镐子剩余耐久低于该值时，\n残骸模式自动挖石英修复（仅残骸模式生效）.")
             .defaultValue(200)
             .min(50)
             .sliderMin(50)
@@ -137,7 +146,7 @@ public class AutoMining extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("放置旋转")
-            .description("放置/打开容器前旋转视角对准目标，避免服务器视线回溯拒绝交互.")
+            .description("放置/打开容器前旋转视角对准目标，\n避免服务器视线回溯拒绝交互.")
             .defaultValue(true)
             .build()
       );
@@ -163,6 +172,7 @@ public class AutoMining extends Module {
    private int craftActionTicks = 0;
    private int placeActionTicks = 0;
    private int lastTrashTick = -100;
+   private boolean linkedTrash = false;
    private int placeRetryTicks = 0;
    private BlockPos standingTarget = null;
    private BlockPos safeSpot = null;
@@ -188,7 +198,7 @@ public class AutoMining extends Module {
    private boolean tookOutBlock = false;
 
    public AutoMining() {
-      super(AddonTemplate.CATEGORY, "FO 自动挖矿", "自动挖矿：钻石/残骸模式全自动挖掘、合成、存储、精准回收末影箱、深暗之域逃离。");
+      super(AddonTemplate.CATEGORY, "FO 自动挖矿", "自动挖矿：钻石/残骸模式全自动挖掘、\n合成、存储、精准回收末影箱、深暗之域逃离。");
    }
 
    @Override
@@ -228,7 +238,18 @@ public class AutoMining extends Module {
                if (this.autoTrash.get()) {
                   AutoTrash trash = Modules.get().get(AutoTrash.class);
                   if (trash != null) {
-                     trash.enableForMineLink();
+                     TrashLinkConfig config = this.trashLinkSettings.toConfig();
+                     trash.enableForLink(this, config);
+                     this.linkedTrash = true;
+                     this.info(
+                        "已联动开启 FO 自动扔垃圾（模式: "
+                           + config.mode()
+                           + "，白名单 "
+                           + config.whitelist().size()
+                           + " 项，黑名单 "
+                           + config.blacklist().size()
+                           + " 项）."
+                     );
                   }
                }
 
@@ -257,11 +278,13 @@ public class AutoMining extends Module {
    @Override
    public void onDeactivate() {
       PathManagers.get().resetMiningAvoidance();
-      if (this.autoTrash.get()) {
+      if (this.linkedTrash) {
          AutoTrash trash = Modules.get().get(AutoTrash.class);
          if (trash != null) {
-            trash.disableForMineLink();
+            trash.disableForLink(this);
          }
+
+         this.linkedTrash = false;
       }
 
       if (this.autoKillAura.get()) {
@@ -1406,7 +1429,7 @@ public class AutoMining extends Module {
    }
 
    private boolean isPickaxeRepaired() {
-      if (this.repairPickaxeSlot != -1 && this.repairPickaxeSlot < this.mc.player.getInventory().getContainerSize()) {
+      if (this.repairPickaxeSlot != -1 && this.repairPickaxeSlot < this.mc.player.getInventory().getNonEquipmentItems().size()) {
          ItemStack s = this.mc.player.getInventory().getItem(this.repairPickaxeSlot);
          return !s.isEmpty() && isPickaxe(s.getItem()) ? s.getDamageValue() == 0 : false;
       } else {
@@ -1455,7 +1478,7 @@ public class AutoMining extends Module {
    }
 
    private int findStorageBoxSlot(Item target) {
-      int size = this.mc.player.getInventory().getContainerSize();
+      int size = this.mc.player.getInventory().getNonEquipmentItems().size();
       int[] targetCounts = new int[size];
       boolean[] isEmpty = new boolean[size];
       boolean[] isAllTarget = new boolean[size];

@@ -138,7 +138,7 @@ public class FOAncientCitySearch extends Module {
    private boolean lootSyncConfirmed;
 
    public FOAncientCitySearch() {
-      super(AddonTemplate.CATEGORY, "FO 古城战利品搜索", "精确搜索古城中包含附魔金苹果和迅捷潜行3的箱子位置（半自动，结果输出到聊天与 Xaero 路径点；开启「自动偷取」后开箱即自动取走这两样）");
+      super(AddonTemplate.CATEGORY, "FO 古城战利品搜索", "精确搜索古城中包含附魔金苹果和迅捷潜行3的箱子位置\n（半自动，结果输出到聊天与 Xaero 路径点；\n开启「自动偷取」后开箱即自动取走这两样）");
       this.mc = Minecraft.getInstance();
       this.searchTypeSetting = this.sgGeneral
          .add(((Builder)((Builder)((Builder)new Builder().name("搜索类型")).description("选择要搜索的物品类型")).defaultValue(LootTarget.BOTH)).build());
@@ -146,7 +146,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             ((Builder)((Builder)((Builder)new Builder().name("游戏版本"))
                      .description(
-                        "你要预测的是哪个游戏版本的战利品。古城表在版本间有三处差异：≤1.20.6 用旧版附魔语法；1.21.6 起第 8 条由 saddle（不耗随机数）变成 leather（耗一次）；≥26.1 少一个 name_tag 条目。选错会让物品判定出错，但箱子位置仍然正确。单人档按自己的客户端版本选；连服务器按服务端原生版本选，不确定就逐个试。"
+                        "你要预测的是哪个游戏版本的战利品。古城表在版本间有三处差异：\n≤1.20.6 用旧版附魔语法；1.21.6 \n起第 8 条由 saddle（不耗随机数）变成 \nleather（耗一次）；≥26.1 少一个 \nname_tag 条目。选错会让物品判定出错，\n但箱子位置仍然正确。单人档按自己的客户端版本选；\n连服务器按服务端原生版本选，不确定就逐个试。"
                      ))
                   .defaultValue(GameVersionOption.FROM_26_1))
                .build()
@@ -171,7 +171,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
                .name("调试模式")
-               .description("开启后输出详细调试信息（DLL加载、城市定位、箱子判定明细、异常堆栈），便于排查问题")
+               .description("开启后输出详细调试信息（DLL加载、城市定位、\n箱子判定明细、异常堆栈），便于排查问题")
                .defaultValue(false)
                .build()
          );
@@ -187,7 +187,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
                .name("应用种子")
-               .description("应用手动输入的种子，并记住它——以后打开模块自动生效，不用再点。想换种子：改上面的输入框后再点一次这里覆盖保存；想取消自动应用：把输入框清空后再点一次这里")
+               .description("应用手动输入的种子，并记住它——以后打开模块自动生效，\n不用再点。想换种子：改上面的输入框后再点一次这里覆盖保存；\n想取消自动应用：把输入框清空后再点一次这里")
                .defaultValue(false)
                .onChanged(this::onApplySeedChanged)
                .build()
@@ -202,7 +202,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
                .name("高亮箱子")
-               .description("走近古城时把命中的箱子画上高亮框（附魔金=金色 / 迅捷潜行3=蓝色 / 两者=紫色）")
+               .description("走近古城时把命中的箱子画上高亮框\n（附魔金=金色 / 迅捷潜行3=蓝色 / 两者=紫色）")
                .defaultValue(true)
                .build()
          );
@@ -246,7 +246,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
                .name("自动清理已开箱子")
-               .description("箱子被打开或被挖掉后，自动删掉它的高亮框和 Xaero 路径点")
+               .description("箱子被打开或被挖掉后，\n自动删掉它的高亮框和 Xaero 路径点")
                .defaultValue(true)
                .build()
          );
@@ -254,7 +254,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
                .name("目标柱子")
-               .description("给命中箱子画一根通到地表的同色细柱（Baritone 风格、穿墙可见），方便从地表找到挖掘点；可见半径与「高亮半径」共用")
+               .description("给命中箱子画一根通到地表的同色细柱（Baritone 风格、\n穿墙可见），方便从地表找到挖掘点；可见半径与「高亮半径」共用")
                .defaultValue(true)
                .build()
          );
@@ -262,7 +262,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             ((Builder)((Builder)((Builder)new Builder().name("路径点写入方式"))
                      .description(
-                        "玩家路径点集（默认）：等同于你自己按 B 加的路径点，可管理可传送，会进你的路径点列表（Xaero 24.7.1+）。官方第三方接口：路径点挂在独立来源下，不写进你自己的路径点文件（需 Xaero 26.x）。不想让这些点显示在小地图上，可在 Xaero 小地图设置里单独关闭小地图的路径点显示，世界地图不受影响"
+                        "玩家路径点集（默认）：等同于你自己按 B 加的路径点，\n可管理可传送，会进你的路径点列表\n（Xaero 24.7.1+）。官方第三方接口：\n路径点挂在独立来源下，不写进你自己的路径点文件\n（需 Xaero 26.x）。不想让这些点显示在小地图上，\n可在 Xaero 小地图设置里单独关闭\n小地图的路径点显示，世界地图不受影响"
                      ))
                   .defaultValue(XaeroWaypointBridge.Preference.WAYPOINT_SET))
                .build()
@@ -273,18 +273,18 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
                .name("只偷搜索命中的箱子")
-               .description("开启后只从本模块搜索命中的古城箱子里取东西；自己基地、村庄等其它箱子一律不碰（防误偷）。关闭则恢复旧行为：任何箱子都偷。")
+               .description("开启后只从本模块搜索命中的古城箱子里取东西；\n自己基地、村庄等其它箱子一律不碰（防误偷）。\n关闭则恢复旧行为：任何箱子都偷。")
                .defaultValue(true)
                .visible(this.autoStealSetting::get)
                .build()
          );
       this.stealStatsSetting = this.sgStats
-         .add(new StealStatsSetting.Builder().name("战果").description("本插件至今一共帮你拿到了多少（跨重启累计，不清零）。数据存在游戏目录 fo-steal-stats.json").build());
+         .add(new StealStatsSetting.Builder().name("战果").description("本插件至今一共帮你拿到了多少（跨重启累计，不清零）。\n数据存在游戏目录 fo-steal-stats.json").build());
       this.stealItemsSetting = this.sgSteal
          .add(
             new meteordevelopment.meteorclient.settings.ItemListSetting.Builder()
                .name("偷取物品列表")
-               .description("打开容器时自动取走的物品（按物品匹配，与彗星端一致）。默认只取附魔金苹果。")
+               .description("打开容器时自动取走的物品（按物品匹配，\n与彗星端一致）。默认只取附魔金苹果。")
                .defaultValue(Items.ENCHANTED_GOLDEN_APPLE)
                .build()
          );
@@ -292,7 +292,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.IntSetting.Builder()
                .name("迅捷潜行最低等级")
-               .description("附魔书的额外识别：迅捷潜行等级 ≥ 此值就取走（0=不识别附魔书，只按物品列表偷）。默认 3 = 只偷满级书。彗星端原版只能按物品匹配、认不出附魔书附的是哪条附魔，所以它拿不到迅捷潜行3 —— 这条是本模块比它多出来的。")
+               .description("附魔书的额外识别：迅捷潜行等级 ≥ 此值就取走\n（0=不识别附魔书，只按物品列表偷）。\n默认 3 = 只偷满级书。彗星端原版只能按物品匹配、\n认不出附魔书附的是哪条附魔，所以它拿不到迅捷潜行3 \n—— 这条是本模块比它多出来的。")
                .defaultValue(3)
                .min(0)
                .max(3)
@@ -304,7 +304,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.IntSetting.Builder()
                .name("偷取间隔")
-               .description("每取走一组之后等多少刻再取下一组（刻≈50 毫秒）。彗星端原版是 20 毫秒 + 随机 50 毫秒，约合 1~2 刻。")
+               .description("每取走一组之后等多少刻再取下一组\n（刻≈50 毫秒）。彗星端原版是 20 毫秒 + \n随机 50 毫秒，约合 1~2 刻。")
                .defaultValue(1)
                .min(0)
                .max(40)
@@ -316,7 +316,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.IntSetting.Builder()
                .name("随机附加延迟")
-               .description("在「偷取间隔」之上再随机加 0~此值 刻，避免每次都固定节奏（对应彗星端的 random）")
+               .description("在「偷取间隔」之上再随机加 0~此值 刻，\n避免每次都固定节奏（对应彗星端的 random）")
                .defaultValue(1)
                .min(0)
                .max(40)
@@ -328,7 +328,7 @@ public class FOAncientCitySearch extends Module {
          .add(
             new meteordevelopment.meteorclient.settings.IntSetting.Builder()
                .name("初始延迟")
-               .description("开箱到取第一组之间先等多少刻（对应彗星端的 initial-delay；本模块由服务端内容同步事件触发、已确保槽位数据到位，所以可以很短）")
+               .description("开箱到取第一组之间先等多少刻（对应彗星端的 \ninitial-delay；本模块由服务端内容同步事件触发、\n已确保槽位数据到位，所以可以很短）")
                .defaultValue(1)
                .min(0)
                .max(40)
@@ -1202,7 +1202,8 @@ public class FOAncientCitySearch extends Module {
          int added = 0;
 
          for (FOAncientCitySearch.PendingMark m : batch) {
-            if (XaeroWaypointBridge.addWaypoint(pref, m.x(), m.y(), m.z(), m.waypointName(), m.label(), this.waypointColorOf(m.label()))) {
+            int waypointY = m.y() + 1;
+            if (XaeroWaypointBridge.addWaypoint(pref, m.x(), waypointY, m.z(), m.waypointName(), m.label(), this.waypointColorOf(m.label()))) {
                added++;
             }
          }

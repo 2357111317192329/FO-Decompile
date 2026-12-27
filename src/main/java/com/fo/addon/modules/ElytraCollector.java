@@ -6,6 +6,8 @@ import com.fo.addon.utils.AntiChunkLogic;
 import com.fo.addon.utils.DirectionFilter;
 import com.fo.addon.utils.FacingLogic;
 import com.fo.addon.utils.TrashDefaults;
+import com.fo.addon.utils.TrashLinkConfig;
+import com.fo.addon.utils.TrashLinkSettings;
 import com.seedfinding.mcbiome.source.EndBiomeSource;
 import com.seedfinding.mccore.rand.ChunkRand;
 import com.seedfinding.mccore.util.block.BlockRotation;
@@ -92,11 +94,22 @@ import net.minecraft.world.phys.Vec3;
 
 public class ElytraCollector extends Module {
    private static final MCVersion VERSION = MCVersion.v1_21;
+   private static final int MIN_USABLE_ELYTRA_DURABILITY = 25;
    private volatile SimplexNoiseSampler islandNoise;
    private volatile BlendedNoise base3dNoise;
    private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
    private final SettingGroup sgFlight = this.settings.createGroup("飞行");
    private final SettingGroup sgAntiChunk = this.settings.createGroup("防卡区块");
+   private final SettingGroup sgAutoTrash = this.settings.createGroup("自动扔垃圾");
+   private final Setting<Boolean> autoTrash = this.sgAutoTrash
+      .add(
+         new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            .name("启用自动扔垃圾")
+            .description("联动开启 FO 自动扔垃圾，\n使用下方配置的模式与白/黑名单；\n关闭时不影响 AutoTrash 模块自身状态.")
+            .defaultValue(false)
+            .build()
+      );
+   private final TrashLinkSettings trashLinkSettings = new TrashLinkSettings(this.sgAutoTrash, TrashDefaults.toItems(), this.autoTrash::get);
    private final Setting<String> seedSetting = this.sgGeneral
       .add(new Builder().name("世界种子").description("世界种子 (0 = 当前世界).").defaultValue("-7346913998703726680").build());
    private final Setting<Integer> searchRange = this.sgGeneral
@@ -123,7 +136,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("最高高度")
-            .description("飞行中高于此高度时停止爬升、转为平缓下滑 (与 min-height 组成滞回区间).")
+            .description("飞行中高于此高度时停止爬升、转为平缓下滑 \n(与 min-height 组成滞回区间).")
             .defaultValue(220)
             .range(120, 320)
             .sliderRange(140, 300)
@@ -133,7 +146,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("爬升高度")
-            .description("起飞后抬头爬升到的目标高度 (需高于 max-height).")
+            .description("起飞后抬头爬升到的目标高度 \n(需高于 max-height).")
             .defaultValue(230)
             .range(200, 320)
             .sliderRange(200, 300)
@@ -143,7 +156,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
             .name("俯仰速度")
-            .description("飞行 (pitch40) 时上下转动视角 (pitch) 的速度 (度/tick).")
+            .description("飞行 (pitch40) 时上下转动视角 \n(pitch) 的速度 (度/tick).")
             .defaultValue(10.0)
             .min(1.0)
             .sliderMax(45.0)
@@ -153,7 +166,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
             .name("偏航速度")
-            .description("左右转动视角 (yaw) 及鞘翅缓降的转向速度 (度/tick).")
+            .description("左右转动视角 (yaw) \n及鞘翅缓降的转向速度 (度/tick).")
             .defaultValue(30.0)
             .min(1.0)
             .sliderMax(90.0)
@@ -173,17 +186,25 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.DoubleSetting.Builder()
             .name("烟花间隔")
-            .description("展开鞘翅后立即使用第一个烟花，之后每隔这么多秒再用一个 (秒).")
+            .description("展开鞘翅后立即使用第一个烟花，\n之后每隔这么多秒再用一个 (秒).")
             .defaultValue(2.0)
             .min(0.5)
             .sliderRange(0.5, 10.0)
+            .build()
+      );
+   private final Setting<Boolean> restoreChestArmor = this.sgFlight
+      .add(
+         new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
+            .name("恢复原胸甲")
+            .description("模块停止时，若胸甲被模块换成鞘翅，\n则换回开启模块前的胸甲.")
+            .defaultValue(true)
             .build()
       );
    private final Setting<Boolean> antiChunkClimb = this.sgAntiChunk
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("自动防卡区块")
-            .description("面向方向前方未加载区块太近时，强制抬头爬升，避免撞进未加载区块被服务端拉回。")
+            .description("面向方向前方未加载区块太近时，强制抬头爬升，\n避免撞进未加载区块被服务端拉回。")
             .defaultValue(true)
             .build()
       );
@@ -201,7 +222,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("最短爬升时间")
-            .description("触发防卡拉升后至少保持这么多 tick，防止刚拉升就结束导致一抖一抖。")
+            .description("触发防卡拉升后至少保持这么多 tick，\n防止刚拉升就结束导致一抖一抖。")
             .defaultValue(10)
             .range(0, 100)
             .sliderRange(0, 100)
@@ -211,7 +232,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.IntSetting.Builder()
             .name("恢复余量")
-            .description("未加载区块距离要大于 前方检测距离+该值，且连续 3 tick 满足，才结束拉升。")
+            .description("未加载区块距离要大于 前方检测距离+该值，\n且连续 3 tick 满足，才结束拉升。")
             .defaultValue(16)
             .range(0, 64)
             .sliderRange(0, 64)
@@ -221,7 +242,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("俯仰平滑")
-            .description("爬升/俯冲时按固定角速度平滑过渡，不再硬切 37.72/-54.77 (Ying 0.7.2 同款手感)。")
+            .description("爬升/俯冲时按固定角速度平滑过渡，\n不再硬切 37.72/-54.77 \n(Ying 0.7.2 同款手感)。")
             .defaultValue(true)
             .build()
       );
@@ -249,7 +270,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.StringListSetting.Builder()
             .name("黑名单")
-            .description("黑名单：已经去过的船 (x,z)，搜索时会自动跳过. 自动维护.")
+            .description("黑名单：已经去过的船 (x,z)，\n搜索时会自动跳过. 自动维护.")
             .defaultValue(new ArrayList<>())
             .visible(() -> false)
             .build()
@@ -258,7 +279,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.StringListSetting.Builder()
             .name("搜索结果")
-            .description("上次搜索结果列表 (x,y,z,朝向)，下一次搜索完成后覆盖.")
+            .description("上次搜索结果列表 \n(x,y,z,朝向)，下一次搜索完成后覆盖.")
             .defaultValue(new ArrayList<>())
             .build()
       );
@@ -290,7 +311,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.StringListSetting.Builder()
             .name("物资列表")
-            .description("物资列表，格式: 物品ID;最低值;目标库存 (如 minecraft:firework_rocket;32;256). 背包物资低于最低值时自动从末影箱补货，拿到目标库存为止. 留空 = 不补货.")
+            .description("物资列表，格式: 物品ID;最低值;目标库存 \n(如 minecraft:firework_rocket;\n32;256). 背包物资低于最低值时自动从末影箱补货，\n拿到目标库存为止. 留空 = 不补货.")
             .defaultValue(new ArrayList<>(List.of("minecraft:firework_rocket;4;16", "minecraft:golden_carrot;8;32", "minecraft:totem_of_undying;3;3")))
             .build()
       );
@@ -319,7 +340,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("搜索北方")
-            .description("允许搜索以开始搜索时的位置为中心，北方（-Z）方向扇区内的末地船.")
+            .description("允许搜索以开始搜索时的位置为中心，\n北方（-Z）方向扇区内的末地船.")
             .defaultValue(true)
             .build()
       );
@@ -327,7 +348,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("搜索南方")
-            .description("允许搜索以开始搜索时的位置为中心，南方（+Z）方向扇区内的末地船.")
+            .description("允许搜索以开始搜索时的位置为中心，\n南方（+Z）方向扇区内的末地船.")
             .defaultValue(true)
             .build()
       );
@@ -335,7 +356,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("搜索东方")
-            .description("允许搜索以开始搜索时的位置为中心，东方（+X）方向扇区内的末地船.")
+            .description("允许搜索以开始搜索时的位置为中心，\n东方（+X）方向扇区内的末地船.")
             .defaultValue(true)
             .build()
       );
@@ -343,7 +364,7 @@ public class ElytraCollector extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("搜索西方")
-            .description("允许搜索以开始搜索时的位置为中心，西方（-X）方向扇区内的末地船.")
+            .description("允许搜索以开始搜索时的位置为中心，\n西方（-X）方向扇区内的末地船.")
             .defaultValue(true)
             .build()
       );
@@ -431,6 +452,21 @@ public class ElytraCollector extends Module {
    private boolean supplyPauseDump = false;
    private boolean resupplyRescan = false;
    private boolean standingMovedOff = false;
+   private boolean chestBackupCaptured = false;
+   private boolean chestChangedByModule = false;
+   private ItemStack preEnableChest = ItemStack.EMPTY;
+   private BlockPos takeoffSpotTarget = null;
+   private int takeoffPrepPathTicks = 0;
+   private int takeoffEquipCooldown = 0;
+   private int takeoffEquipAttempts = 0;
+   private int takeoffAirTicks = 0;
+   private boolean takeoffPrepActive = false;
+   private final Set<BlockPos> takeoffFailedSpots = new HashSet<>();
+   private int takeoffSpotRetries = 0;
+   private boolean takeoffPathSeen = false;
+   private int collectEquipCooldown = 0;
+   private int flightElytraSwapCooldown = 0;
+   private boolean flightElytraWarned = false;
    private final Object debugLock = new Object();
 
    private static SimplexNoiseSampler createIslandNoise(long worldSeed) {
@@ -446,7 +482,7 @@ public class ElytraCollector extends Module {
    }
 
    public ElytraCollector() {
-      super(AddonTemplate.CATEGORY, "FO 鞘翅采集", "全自动找末地城鞘翅：种子定位 + 龙头精确定位 + 高度保持飞行 + 缓降 + Baritone 寻路 + 打展示框捡鞘翅.");
+      super(AddonTemplate.CATEGORY, "FO 鞘翅采集", "全自动找末地城鞘翅：种子定位 + \n龙头精确定位 + 高度保持飞行 + 缓降 + \nBaritone 寻路 + 打展示框捡鞘翅.");
    }
 
    @Override
@@ -465,11 +501,38 @@ public class ElytraCollector extends Module {
 
    @Override
    public void onActivate() {
-      AutoTrash trash = Modules.get().get(AutoTrash.class);
-      if (trash != null && !trash.isActive()) {
-         trash.enableForElytraLink();
-         this.linkedTrash = true;
-         this.info("已联动开启 FO 自动扔垃圾 (白名单 " + TrashDefaults.DEFAULT_WHITELIST_IDS.size() + " 项).");
+      this.chestBackupCaptured = false;
+      this.chestChangedByModule = false;
+      this.preEnableChest = ItemStack.EMPTY;
+      this.captureChestBackup();
+      this.takeoffSpotTarget = null;
+      this.takeoffFailedSpots.clear();
+      this.takeoffSpotRetries = 0;
+      this.takeoffPathSeen = false;
+      this.takeoffPrepPathTicks = 0;
+      this.takeoffEquipCooldown = 0;
+      this.takeoffEquipAttempts = 0;
+      this.takeoffAirTicks = 0;
+      this.takeoffPrepActive = false;
+      this.collectEquipCooldown = 0;
+      this.flightElytraSwapCooldown = 0;
+      this.flightElytraWarned = false;
+      if (this.autoTrash.get()) {
+         AutoTrash trash = Modules.get().get(AutoTrash.class);
+         if (trash != null) {
+            TrashLinkConfig config = this.trashLinkSettings.toConfig();
+            trash.enableForLink(this, config);
+            this.linkedTrash = true;
+            this.info(
+               "已联动开启 FO 自动扔垃圾（模式: "
+                  + config.mode()
+                  + "，白名单 "
+                  + config.whitelist().size()
+                  + " 项，黑名单 "
+                  + config.blacklist().size()
+                  + " 项）."
+            );
+         }
       }
 
       this.antiClimbActive = false;
@@ -486,7 +549,7 @@ public class ElytraCollector extends Module {
       if (this.linkedTrash) {
          AutoTrash trash = Modules.get().get(AutoTrash.class);
          if (trash != null) {
-            trash.disableForElytraLink();
+            trash.disableForLink(this);
          }
 
          this.linkedTrash = false;
@@ -507,6 +570,19 @@ public class ElytraCollector extends Module {
       this.resetStorageClick();
       this.releaseForward();
       PathManagers.get().stop();
+      this.takeoffSpotTarget = null;
+      this.takeoffFailedSpots.clear();
+      this.takeoffSpotRetries = 0;
+      this.takeoffPathSeen = false;
+      this.takeoffPrepPathTicks = 0;
+      this.takeoffEquipCooldown = 0;
+      this.takeoffEquipAttempts = 0;
+      this.takeoffAirTicks = 0;
+      this.takeoffPrepActive = false;
+      this.collectEquipCooldown = 0;
+      this.flightElytraSwapCooldown = 0;
+      this.flightElytraWarned = false;
+      this.restorePreEnableChestIfNeeded();
    }
 
    private void resetStorageClick() {
@@ -549,6 +625,13 @@ public class ElytraCollector extends Module {
          this.storagePhase = ElytraCollector.StoragePhase.NONE;
          this.storageTick = 0;
          this.boxInventorySlot = -1;
+         this.takeoffFailedSpots.clear();
+         this.takeoffSpotRetries = 0;
+         this.takeoffPathSeen = false;
+         this.takeoffPrepActive = false;
+         this.collectEquipCooldown = 0;
+         this.flightElytraSwapCooldown = 0;
+         this.flightElytraWarned = false;
          this.info("开始搜索末地城 (范围=" + this.searchRange.get() + " 方块)...");
          if (this.parseSupplies().isEmpty()) {
             this.info("物资列表为空，自动补货已跳过 (如需补货请在存储分组中配置).");
@@ -776,6 +859,15 @@ public class ElytraCollector extends Module {
             return;
          }
 
+         if (this.state == ElytraCollector.State.IDLE) {
+            this.restorePreEnableChestIfNeeded();
+         } else if (!this.mc.player.onGround()
+            && (this.state == ElytraCollector.State.FLYING
+               || this.state == ElytraCollector.State.LANDING
+               || (this.state == ElytraCollector.State.RISING && this.landingRecover))) {
+            this.maintainFlightElytra();
+         }
+
          switch (this.state) {
             case RISING:
                this.onRising();
@@ -797,12 +889,21 @@ public class ElytraCollector extends Module {
    }
 
    private void onRising() {
-      if (!this.landingRecover && this.stateTick > 400) {
-         this.error("起飞超时 (可能没穿鞘翅或没有烟花).");
-         this.state = ElytraCollector.State.IDLE;
-         this.btnOff();
-         this.releaseForward();
-      } else {
+      if (this.stateTick == 1) {
+         this.takeoffSpotTarget = null;
+         this.takeoffFailedSpots.clear();
+         this.takeoffSpotRetries = 0;
+         this.takeoffPathSeen = false;
+         this.takeoffPrepPathTicks = 0;
+         this.takeoffEquipCooldown = 0;
+         this.takeoffEquipAttempts = 0;
+         this.takeoffAirTicks = 0;
+         this.takeoffPrepActive = false;
+         this.flightElytraSwapCooldown = 0;
+         this.flightElytraWarned = false;
+      }
+
+      if (!this.landingRecover) {
          if (this.mc.player.onGround() && this.stateTick <= 2) {
             this.maybeStartSession();
             if (this.storagePhase != ElytraCollector.StoragePhase.NONE) {
@@ -810,69 +911,402 @@ public class ElytraCollector extends Module {
             }
          }
 
-         if (this.landingRecover) {
-            this.recoverStageTick++;
-            if (this.recoverStage == 0) {
-               this.rotateFastTo(this.recoveryYaw, this.mc.player.getXRot());
-            } else {
-               this.rotateTo(this.yawTowards(this.waypoints.landing), 37.72F);
-            }
-         } else if (this.takeoffFacing != null) {
-            this.faceDirection(this.takeoffFacing);
+         if (!this.prepareTakeoff()) {
+            this.takeoffAirTicks = 0;
+            this.releaseForward();
+            return;
          }
 
-         if (!this.landingRecover || this.recoverStage != 1) {
-            this.mc.player.setXRot(-45.0F);
+         if (this.takeoffAirTicks++ > 400) {
+            this.stopTask("起飞超时 (可能没穿鞘翅或没有烟花).");
+            this.releaseForward();
+            return;
          }
+      }
 
-         this.mc.options.keyUp.setDown(true);
-         if (!this.mc.player.isFallFlying()) {
-            if (this.mc.player.onGround()) {
-               PathManagers.get().stop();
-               this.mc.player.jumpFromGround();
-            } else if (this.stateTick % 4 == 0) {
-               this.mc.player.connection.send(new ServerboundPlayerCommandPacket(this.mc.player, Action.START_FALL_FLYING));
-            }
+      if (this.landingRecover) {
+         this.recoverStageTick++;
+         if (this.recoverStage == 0) {
+            this.rotateFastTo(this.recoveryYaw, this.mc.player.getXRot());
          } else {
-            if (!this.firstFireworkDone) {
-               this.useFirework();
-               this.firstFireworkDone = true;
-               this.lastFireworkTick = this.stateTick;
-            } else if ((!this.landingRecover || this.recoverStage != 1)
-               && this.stateTick - this.lastFireworkTick >= Math.max(1L, Math.round(this.fireworkInterval.get() * 20.0))) {
-               this.useFirework();
-               this.lastFireworkTick = this.stateTick;
-            }
+            this.rotateTo(this.yawTowards(this.waypoints.landing), 37.72F);
+         }
+      } else if (this.takeoffFacing != null) {
+         this.faceDirection(this.takeoffFacing);
+      }
 
-            if (this.landingRecover) {
-               BlockPos lp = this.waypoints.landing;
-               if (this.recoverStage == 0) {
-                  if (this.mc.player.getY() >= lp.getY() + 25 || this.recoverStageTick > 600) {
-                     this.recoverStage = 1;
-                     this.recoverStageTick = 0;
-                     this.info("已拉升到降落点上方 25 格，用 pitch40 模式飞向降落点.");
-                  }
-               } else if (this.horizontalDistance(lp) <= 3.0 || this.recoverStageTick > 600) {
-                  this.releaseForward();
-                  this.landingRecover = false;
-                  this.recoverStage = 0;
+      if (!this.landingRecover || this.recoverStage != 1) {
+         this.mc.player.setXRot(-45.0F);
+      }
+
+      this.mc.options.keyUp.setDown(true);
+      if (!this.mc.player.isFallFlying()) {
+         if (this.mc.player.onGround()) {
+            PathManagers.get().stop();
+            this.mc.player.jumpFromGround();
+         } else if (this.stateTick % 4 == 0) {
+            this.mc.player.connection.send(new ServerboundPlayerCommandPacket(this.mc.player, Action.START_FALL_FLYING));
+         }
+      } else {
+         if (!this.firstFireworkDone) {
+            this.useFirework();
+            this.firstFireworkDone = true;
+            this.lastFireworkTick = this.stateTick;
+         } else if ((!this.landingRecover || this.recoverStage != 1)
+            && this.stateTick - this.lastFireworkTick >= Math.max(1L, Math.round(this.fireworkInterval.get() * 20.0))) {
+            this.useFirework();
+            this.lastFireworkTick = this.stateTick;
+         }
+
+         if (this.landingRecover) {
+            BlockPos lp = this.waypoints.landing;
+            if (this.recoverStage == 0) {
+               if (this.mc.player.getY() >= lp.getY() + 25 || this.recoverStageTick > 600) {
+                  this.recoverStage = 1;
                   this.recoverStageTick = 0;
-                  this.info("已回到降落点上方，进入缓降.");
-                  this.state = ElytraCollector.State.LANDING;
-                  this.stateTick = 0;
+                  this.info("已拉升到降落点上方 25 格，用 pitch40 模式飞向降落点.");
                }
-            } else if (this.mc.player.getY() >= this.riseHeight.get().intValue()) {
-               if (this.ships.isEmpty()) {
-                  this.mc.player.setXRot(-20.0F);
-                  this.mc.options.keyUp.setDown(true);
-               } else {
-                  this.releaseForward();
-                  this.firstFireworkDone = false;
-                  this.beginFlyToTarget();
-               }
+            } else if (this.horizontalDistance(lp) <= 3.0 || this.recoverStageTick > 600) {
+               this.releaseForward();
+               this.landingRecover = false;
+               this.recoverStage = 0;
+               this.recoverStageTick = 0;
+               this.info("已回到降落点上方，进入缓降.");
+               this.state = ElytraCollector.State.LANDING;
+               this.stateTick = 0;
+            }
+         } else if (this.mc.player.getY() >= this.riseHeight.get().intValue()) {
+            if (this.ships.isEmpty()) {
+               this.mc.player.setXRot(-20.0F);
+               this.mc.options.keyUp.setDown(true);
+            } else {
+               this.releaseForward();
+               this.firstFireworkDone = false;
+               this.beginFlyToTarget();
             }
          }
       }
+   }
+
+   private boolean prepareTakeoff() {
+      if (!this.mc.player.onGround()) {
+         if (this.takeoffPrepActive || this.takeoffSpotTarget != null) {
+            // 还在寻路/准备起飞点途中，Baritone 跳跃导致的离地不能触发起飞.
+            return false;
+         }
+
+         return this.prepareAirborneElytra();
+      }
+
+      Direction dir = this.takeoffDirection();
+      BlockPos feet = this.mc.player.blockPosition();
+      float takeoffYaw = this.takeoffFacing != null ? yawForDirection(this.takeoffFacing) : this.mc.player.getYRot();
+      if (this.isOpenSkyTakeoffSpot(feet, takeoffYaw)) {
+         if (this.takeoffSpotTarget != null || PathManagers.get().isPathing()) {
+            boolean arrived = this.takeoffSpotTarget != null;
+            PathManagers.get().stop();
+            this.takeoffSpotTarget = null;
+            this.takeoffFailedSpots.clear();
+            this.takeoffSpotRetries = 0;
+            this.takeoffPathSeen = false;
+            this.takeoffPrepPathTicks = 0;
+            this.takeoffAirTicks = 0;
+            if (arrived) {
+               this.info("已到达露天起飞点.");
+            }
+         }
+
+         // 到达露天起飞点后才换成鞘翅.
+         if (!this.isWearingUsableElytra()) {
+            this.takeoffPrepActive = true;
+            if (this.takeoffEquipCooldown > 0) {
+               this.takeoffEquipCooldown--;
+               return false;
+            }
+
+            int slot = this.findUsableElytraSlot();
+            if (slot == -1) {
+               this.stopTask("起飞前检查失败: 未找到剩余耐久>=" + MIN_USABLE_ELYTRA_DURABILITY + "的鞘翅，停止任务.");
+               return false;
+            }
+
+            if (this.takeoffEquipAttempts >= 10) {
+               this.stopTask("起飞前装备鞘翅超时，停止任务.");
+               return false;
+            }
+
+            this.equipElytraFromSlot(slot);
+            this.takeoffEquipAttempts++;
+            this.takeoffEquipCooldown = 5;
+            return false;
+         }
+
+         this.takeoffEquipAttempts = 0;
+         this.flightElytraWarned = false;
+         if (this.takeoffFacing != null) {
+            float targetYaw = yawForDirection(this.takeoffFacing);
+            float diff = targetYaw - this.mc.player.getYRot();
+
+            while (diff > 180.0F) {
+               diff -= 360.0F;
+            }
+
+            while (diff < -180.0F) {
+               diff += 360.0F;
+            }
+
+            if (Math.abs(diff) > 5.0F) {
+               this.takeoffPrepActive = true;
+               this.faceDirection(this.takeoffFacing);
+               return false;
+            }
+         }
+
+         this.takeoffPrepActive = false;
+         return true;
+      }
+
+      // 当前点不露天: 先寻路到足够远的露天起飞点，途中不换鞘翅也不起飞.
+      this.takeoffPrepActive = true;
+      this.takeoffEquipAttempts = 0;
+      this.releaseForward();
+      if (this.takeoffSpotTarget == null) {
+         BlockPos spot = this.findNearbyOpenTakeoffSpot(dir);
+         if (spot == null) {
+            this.stopTask("附近找不到足够远的露天起飞点，停止任务.");
+            return false;
+         }
+
+         if (this.takeoffFacing == null) {
+            this.takeoffFacing = dir;
+         }
+
+         this.takeoffSpotTarget = spot;
+         this.takeoffPrepPathTicks = 0;
+         this.takeoffPathSeen = false;
+         this.info("当前起飞点不露天，寻路前往附近露天点 (" + spot.getX() + "," + spot.getY() + "," + spot.getZ() + ").");
+         PathManagers.get().moveTo(spot, false);
+         return false;
+      }
+
+      this.takeoffPrepPathTicks++;
+      if (this.takeoffPrepPathTicks > 600) {
+         this.stopTask("前往露天起飞点超时，停止任务.");
+         return false;
+      }
+
+      if (PathManagers.get().isPathing()) {
+         this.takeoffPathSeen = true;
+         return false;
+      }
+
+      if (this.takeoffPathSeen) {
+         this.retryTakeoffSpot("未能到达露天起飞点，改为寻找其他更远的露天点.");
+         return false;
+      }
+
+      if (this.takeoffPrepPathTicks >= 60 && this.takeoffPrepPathTicks % 20 == 0) {
+         if (this.horizontalDistance(this.takeoffSpotTarget) <= 2.0) {
+            // Baritone 会把距离目标 1 格内判定为到达；这里避免原地反复重建同一目标.
+            this.retryTakeoffSpot("目标点过近，改为寻找更远的露天点.");
+         } else {
+            PathManagers.get().moveTo(this.takeoffSpotTarget, false);
+         }
+      }
+
+      return false;
+   }
+
+   private boolean prepareAirborneElytra() {
+      if (this.isWearingUsableElytra()) {
+         this.takeoffEquipAttempts = 0;
+         this.flightElytraWarned = false;
+         return true;
+      }
+
+      if (this.takeoffEquipCooldown > 0) {
+         this.takeoffEquipCooldown--;
+      } else {
+         int slot = this.findUsableElytraSlot();
+         if (slot != -1) {
+            if (this.takeoffEquipAttempts < 10) {
+               this.equipElytraFromSlot(slot);
+               this.takeoffEquipAttempts++;
+               this.takeoffEquipCooldown = 5;
+            } else if (!this.flightElytraWarned) {
+               this.warning("空中更换鞘翅失败，继续使用当前鞘翅.");
+               this.flightElytraWarned = true;
+            }
+         } else if (!this.flightElytraWarned) {
+            this.warning("空中鞘翅剩余耐久低于 " + MIN_USABLE_ELYTRA_DURABILITY + " 或已损坏，背包没有可用替换鞘翅.");
+            this.flightElytraWarned = true;
+         }
+      }
+
+      return true;
+   }
+
+   private void retryTakeoffSpot(String message) {
+      if (this.takeoffSpotTarget != null) {
+         this.takeoffFailedSpots.add(this.takeoffSpotTarget);
+      }
+
+      this.takeoffSpotTarget = null;
+      this.takeoffPathSeen = false;
+      this.takeoffPrepPathTicks = 0;
+      this.takeoffSpotRetries++;
+      if (this.takeoffSpotRetries > 3) {
+         this.stopTask("前往露天起飞点失败，停止任务.");
+      } else {
+         this.info(message);
+      }
+   }
+
+   private Direction takeoffDirection() {
+      if (this.takeoffFacing != null) {
+         return this.takeoffFacing;
+      }
+
+      return this.mc.player != null ? Direction.fromYRot(this.mc.player.getYRot()) : Direction.NORTH;
+   }
+
+   private boolean isOpenSkyTakeoffSpot(BlockPos feet, float takeoffYaw) {
+      if (this.mc.level == null || feet == null) {
+         return false;
+      }
+
+      int x = feet.getX();
+      int y = feet.getY();
+      int z = feet.getZ();
+      if (!this.mc.level.isInsideBuildHeight(y) || !this.mc.level.isInsideBuildHeight(y + 1)) {
+         return false;
+      }
+
+      if (!this.mc.level.hasChunk(x >> 4, z >> 4)) {
+         return false;
+      }
+
+      // 头顶 1x1 必须全部露天.
+      if (this.mc.level.getHeight(Types.MOTION_BLOCKING, x, z) > y + 1) {
+         return false;
+      }
+
+      // 45 度起飞轨迹: 只检查实际朝向前方、沿对角线上升时身体会接触到的方块 (1 格宽).
+      double rad = Math.toRadians(takeoffYaw);
+      double dirX = -Math.sin(rad);
+      double dirZ = Math.cos(rad);
+      double baseX = x + 0.5;
+      double baseZ = z + 0.5;
+      MutableBlockPos m = new MutableBlockPos();
+
+      for (int d = 1; d <= 5; d++) {
+         int fx = (int)Math.floor(baseX + dirX * d);
+         int fz = (int)Math.floor(baseZ + dirZ * d);
+         if (!this.mc.level.hasChunk(fx >> 4, fz >> 4)) {
+            return false;
+         }
+
+         for (int up = 0; up <= 1; up++) {
+            int wy = y + d + up;
+            if (wy > this.mc.level.getMaxY()) {
+               continue;
+            }
+
+            m.set(fx, wy, fz);
+            if (this.mc.level.getBlockState(m).blocksMotion()) {
+               return false;
+            }
+         }
+      }
+
+      return true;
+   }
+
+   private boolean isStandableOpenSpot(BlockPos feet, Direction dir) {
+      if (this.mc.level == null || !this.mc.level.isInsideBuildHeight(feet)) {
+         return false;
+      }
+
+      BlockState below = this.mc.level.getBlockState(feet.below());
+      if (below.isAir() || !below.blocksMotion()) {
+         return false;
+      }
+
+      return this.isOpenSkyTakeoffSpot(feet, yawForDirection(dir));
+   }
+
+   private BlockPos findNearbyOpenTakeoffSpot(Direction dir) {
+      if (this.mc.level == null || this.mc.player == null) {
+         return null;
+      }
+
+      BlockPos origin = this.mc.player.blockPosition();
+      // 目标至少离当前位置 3 格，避免 Baritone 把距离 1 格内判定为到达而不实际移动.
+      BlockPos spot = this.findNearbyOpenTakeoffSpot(dir, origin, 9.0);
+      if (spot == null) {
+         spot = this.findNearbyOpenTakeoffSpot(dir, origin, 4.0);
+      }
+
+      return spot;
+   }
+
+   private BlockPos findNearbyOpenTakeoffSpot(Direction dir, BlockPos origin, double minDistSq) {
+      int radius = 24;
+      int maxY = this.mc.level.getMaxY();
+
+      for (int r = 1; r <= radius; r++) {
+         BlockPos best = null;
+         double bestScore = Double.MAX_VALUE;
+
+         for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+               if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+                  continue;
+               }
+
+               if (dx * dx + dz * dz > radius * radius || dx * dx + dz * dz < minDistSq) {
+                  continue;
+               }
+
+               int x = origin.getX() + dx;
+               int z = origin.getZ() + dz;
+               if (!this.mc.level.hasChunk(x >> 4, z >> 4)) {
+                  continue;
+               }
+
+               int surfaceY = this.mc.level.getHeight(Types.MOTION_BLOCKING, x, z);
+               if (surfaceY <= this.mc.level.getMinY() || surfaceY > maxY) {
+                  continue;
+               }
+
+               int dy = surfaceY - origin.getY();
+               if (Math.abs(dy) > 32) {
+                  continue;
+               }
+
+               BlockPos candidate = new BlockPos(x, surfaceY, z);
+               if (this.takeoffFailedSpots.contains(candidate)) {
+                  continue;
+               }
+
+               if (!this.isStandableOpenSpot(candidate, dir)) {
+                  continue;
+               }
+
+               double score = dx * dx + dz * dz + dy * dy * 0.25;
+               if (score < bestScore) {
+                  bestScore = score;
+                  best = candidate;
+               }
+            }
+         }
+
+         if (best != null) {
+            return best;
+         }
+      }
+
+      return null;
    }
 
    private void onFlying() {
@@ -1232,7 +1666,11 @@ public class ElytraCollector extends Module {
             }
             break;
          case EQUIP:
-            if (this.isWearingFullDurabilityElytra()) {
+            if (this.collectEquipCooldown > 0) {
+               this.collectEquipCooldown--;
+            }
+
+            if (this.isWearingBestUsableElytra()) {
                if (!this.pickupSessionDone) {
                   this.pickupSessionDone = true;
                   this.maybeStartSession();
@@ -1242,7 +1680,7 @@ public class ElytraCollector extends Module {
                }
 
                this.advance(ElytraCollector.CollectStep.EXIT_P1);
-            } else {
+            } else if (this.collectEquipCooldown == 0) {
                this.equipElytra();
             }
             break;
@@ -1275,6 +1713,7 @@ public class ElytraCollector extends Module {
       this.noElytraTicks = 0;
       this.frameHadElytra = false;
       this.pickupSessionDone = false;
+      this.collectEquipCooldown = 0;
       this.beginCollectStep();
    }
 
@@ -1311,6 +1750,19 @@ public class ElytraCollector extends Module {
       }
 
       PathManagers.get().stop();
+      this.takeoffSpotTarget = null;
+      this.takeoffFailedSpots.clear();
+      this.takeoffSpotRetries = 0;
+      this.takeoffPathSeen = false;
+      this.takeoffPrepPathTicks = 0;
+      this.takeoffEquipCooldown = 0;
+      this.takeoffEquipAttempts = 0;
+      this.takeoffAirTicks = 0;
+      this.takeoffPrepActive = false;
+      this.collectEquipCooldown = 0;
+      this.flightElytraSwapCooldown = 0;
+      this.flightElytraWarned = false;
+      this.restorePreEnableChestIfNeeded();
       this.btnOff();
    }
 
@@ -2003,7 +2455,8 @@ public class ElytraCollector extends Module {
                int src = -1;
 
                for (int s = this.fillIndex; s <= this.playerLast(rows); s++) {
-                  if (sh.getSlot(s).getItem().getItem() == Items.ELYTRA) {
+                  ItemStack fillStack = sh.getSlot(s).getItem();
+                  if (fillStack.getItem() == Items.ELYTRA && !this.isPreEnableChestStack(fillStack)) {
                      src = s;
                      break;
                   }
@@ -2498,7 +2951,8 @@ public class ElytraCollector extends Module {
 
    private int findUnwornElytraSlot(AbstractContainerMenu sh, int rows) {
       for (int i = this.playerFirst(rows); i <= this.playerLast(rows); i++) {
-         if (sh.getSlot(i).getItem().getItem() == Items.ELYTRA) {
+         ItemStack stack = sh.getSlot(i).getItem();
+         if (stack.getItem() == Items.ELYTRA && !this.isPreEnableChestStack(stack)) {
             return i;
          }
       }
@@ -2519,7 +2973,11 @@ public class ElytraCollector extends Module {
 
       for (int i = this.playerFirst(rows); i <= this.playerLast(rows); i++) {
          ItemStack st = sh.getSlot(i).getItem();
-         if (!st.isEmpty() && !this.isShulkerBox(st) && !keep.contains(st.getItem()) && (silkSlot == -1 || i != this.invSlotToScreen(rows, silkSlot))) {
+         if (!st.isEmpty()
+            && !this.isShulkerBox(st)
+            && !keep.contains(st.getItem())
+            && !this.isPreEnableChestStack(st)
+            && (silkSlot == -1 || i != this.invSlotToScreen(rows, silkSlot))) {
             return i;
          }
       }
@@ -3064,18 +3522,196 @@ public class ElytraCollector extends Module {
    }
 
    private void equipElytra() {
-      if (!this.isWearingFullDurabilityElytra()) {
-         int slot = this.findFullDurabilityElytraSlot();
-         if (slot != -1) {
-            InvUtils.move().from(slot).toArmor(2);
-            this.info("已穿上鞘翅.");
-         }
+      if (this.collectEquipCooldown > 0) {
+         return;
+      }
+
+      ItemStack chest = this.mc.player.getItemBySlot(EquipmentSlot.CHEST);
+      int slot = this.findUsableElytraSlot();
+      if (slot == -1) {
+         return;
+      }
+
+      ItemStack candidate = this.mc.player.getInventory().getNonEquipmentItems().get(slot);
+      if (!isUsableElytra(chest) || remainingElytraDurability(candidate) > remainingElytraDurability(chest)) {
+         this.equipElytraFromSlot(slot);
+         this.collectEquipCooldown = 8;
       }
    }
 
-   private boolean isWearingFullDurabilityElytra() {
+   private void equipElytraFromSlot(int slot) {
+      this.equipElytraFromSlot(slot, "已穿上鞘翅.");
+   }
+
+   private void equipElytraFromSlot(int slot, String message) {
+      if (!this.chestBackupCaptured) {
+         this.captureChestBackup();
+      }
+
+      ItemStack currentChest = this.mc.player.getItemBySlot(EquipmentSlot.CHEST);
+      if (!this.chestChangedByModule
+         && !currentChest.isEmpty()
+         && (this.preEnableChest == null || !ItemStack.isSameItemSameComponents(currentChest, this.preEnableChest))) {
+         // 首次换上鞘翅前更新备份，避免原胸甲在等待期间磨损/变化导致无法匹配还原.
+         this.preEnableChest = currentChest.copy();
+      }
+
+      InvUtils.move().from(slot).toArmor(2);
+      this.chestChangedByModule = true;
+      this.info(message);
+   }
+
+   private void maintainFlightElytra() {
+      if (this.mc.player == null) {
+         return;
+      }
+
+      if (this.flightElytraSwapCooldown > 0) {
+         this.flightElytraSwapCooldown--;
+         return;
+      }
+
       ItemStack chest = this.mc.player.getItemBySlot(EquipmentSlot.CHEST);
-      return chest.getItem() == Items.ELYTRA && chest.getDamageValue() == 0;
+      if (isUsableElytra(chest)) {
+         this.flightElytraWarned = false;
+         return;
+      }
+
+      int slot = this.findUsableElytraSlot();
+      if (slot == -1) {
+         if (!this.flightElytraWarned) {
+            this.warning("鞘翅剩余耐久低于 " + MIN_USABLE_ELYTRA_DURABILITY + " 或已损坏，背包没有可用替换鞘翅.");
+            this.flightElytraWarned = true;
+         }
+
+         return;
+      }
+
+      this.equipElytraFromSlot(slot, "空中更换鞘翅 (剩余耐久不足 " + MIN_USABLE_ELYTRA_DURABILITY + ").");
+      this.flightElytraSwapCooldown = 8;
+      this.flightElytraWarned = false;
+   }
+
+   private void captureChestBackup() {
+      if (this.mc.player != null) {
+         this.preEnableChest = this.mc.player.getItemBySlot(EquipmentSlot.CHEST).copy();
+         this.chestBackupCaptured = true;
+      }
+   }
+
+   private boolean isPreEnableChestStack(ItemStack stack) {
+      return this.preEnableChest != null
+         && !this.preEnableChest.isEmpty()
+         && stack != null
+         && !stack.isEmpty()
+         && ItemStack.isSameItemSameComponents(stack, this.preEnableChest);
+   }
+
+   private boolean isProtectedPreEnableChest(ItemStack stack) {
+      return this.restoreChestArmor.get() && this.chestChangedByModule && this.isPreEnableChestStack(stack);
+   }
+
+   private void restorePreEnableChestIfNeeded() {
+      if (!this.chestChangedByModule || !this.restoreChestArmor.get()) {
+         return;
+      }
+
+      if (this.mc.player == null) {
+         return;
+      }
+
+      if (!this.mc.player.onGround() || this.mc.player.isFallFlying()) {
+         return;
+      }
+
+      if (!(this.mc.player.containerMenu instanceof InventoryMenu)) {
+         return;
+      }
+
+      ItemStack saved = this.preEnableChest == null ? ItemStack.EMPTY : this.preEnableChest;
+      ItemStack current = this.mc.player.getItemBySlot(EquipmentSlot.CHEST);
+      if (!saved.isEmpty() && ItemStack.isSameItemSameComponents(current, saved)) {
+         this.chestChangedByModule = false;
+         return;
+      }
+
+      if (saved.isEmpty()) {
+         if (current.getItem() == Items.ELYTRA) {
+            int empty = this.findEmptyInventorySlot();
+            if (empty != -1) {
+               InvUtils.move().fromArmor(2).to(empty);
+               this.info("已取下模块穿上的鞘翅，恢复原胸甲槽.");
+            } else {
+               this.warning("背包没有空位，无法取下模块穿上的鞘翅.");
+            }
+         }
+
+         this.chestChangedByModule = false;
+         return;
+      }
+
+      int slot = -1;
+
+      for (int i = 0; i < this.mc.player.getInventory().getNonEquipmentItems().size(); i++) {
+         ItemStack stack = this.mc.player.getInventory().getNonEquipmentItems().get(i);
+         if (!stack.isEmpty() && ItemStack.isSameItemSameComponents(stack, saved)) {
+            slot = i;
+            break;
+         }
+      }
+
+      if (slot == -1) {
+         this.warning("背包中找不到开启模块前的胸甲，无法恢复.");
+         this.chestChangedByModule = false;
+         return;
+      }
+
+      InvUtils.move().from(slot).toArmor(2);
+      this.info("已恢复开启模块前的胸甲.");
+      this.chestChangedByModule = false;
+   }
+
+   private int findEmptyInventorySlot() {
+      for (int i = 0; i < this.mc.player.getInventory().getNonEquipmentItems().size(); i++) {
+         if (this.mc.player.getInventory().getNonEquipmentItems().get(i).isEmpty()) {
+            return i;
+         }
+      }
+
+      return -1;
+   }
+
+   private static int remainingElytraDurability(ItemStack stack) {
+      if (stack == null || stack.isEmpty() || stack.getItem() != Items.ELYTRA) {
+         return 0;
+      }
+
+      return Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
+   }
+
+   private static boolean isUsableElytra(ItemStack stack) {
+      return stack != null
+         && stack.getItem() == Items.ELYTRA
+         && remainingElytraDurability(stack) >= MIN_USABLE_ELYTRA_DURABILITY;
+   }
+
+   private boolean isWearingUsableElytra() {
+      return isUsableElytra(this.mc.player.getItemBySlot(EquipmentSlot.CHEST));
+   }
+
+   private boolean isWearingBestUsableElytra() {
+      ItemStack chest = this.mc.player.getItemBySlot(EquipmentSlot.CHEST);
+      if (!isUsableElytra(chest)) {
+         return false;
+      }
+
+      int slot = this.findUsableElytraSlot();
+      if (slot == -1) {
+         return true;
+      }
+
+      ItemStack other = this.mc.player.getInventory().getNonEquipmentItems().get(slot);
+      return remainingElytraDurability(chest) >= remainingElytraDurability(other);
    }
 
    private void walkTowards(double x, double z) {
@@ -3109,14 +3745,17 @@ public class ElytraCollector extends Module {
    }
 
    private void faceDirection(Direction d) {
-      float yaw = switch (d) {
+      this.rotateFastTo(yawForDirection(d), this.mc.player.getXRot());
+   }
+
+   private static float yawForDirection(Direction d) {
+      return switch (d) {
          case SOUTH -> 0.0F;
          case WEST -> 90.0F;
          case NORTH -> 180.0F;
          case EAST -> -90.0F;
          default -> 0.0F;
       };
-      this.rotateFastTo(yaw, this.mc.player.getXRot());
    }
 
    private float yawTowards(BlockPos pos) {
@@ -3291,7 +3930,7 @@ public class ElytraCollector extends Module {
    }
 
    private boolean hasElytraInInventory() {
-      return this.findFullDurabilityElytraSlot() != -1 || this.findAnyElytraSlot() != -1;
+      return this.findUsableElytraSlot() != -1 || this.findAnyElytraSlot() != -1;
    }
 
    private boolean hasElytraEquipped() {
@@ -3299,7 +3938,7 @@ public class ElytraCollector extends Module {
    }
 
    private int findAnyElytraSlot() {
-      for (int i = 0; i < this.mc.player.getInventory().getContainerSize(); i++) {
+      for (int i = 0; i < this.mc.player.getInventory().getNonEquipmentItems().size(); i++) {
          if (this.mc.player.getInventory().getNonEquipmentItems().get(i).getItem() == Items.ELYTRA) {
             return i;
          }
@@ -3308,15 +3947,22 @@ public class ElytraCollector extends Module {
       return -1;
    }
 
-   private int findFullDurabilityElytraSlot() {
-      for (int i = 0; i < this.mc.player.getInventory().getContainerSize(); i++) {
+   private int findUsableElytraSlot() {
+      int best = -1;
+      int bestRemaining = MIN_USABLE_ELYTRA_DURABILITY - 1;
+
+      for (int i = 0; i < this.mc.player.getInventory().getNonEquipmentItems().size(); i++) {
          ItemStack s = this.mc.player.getInventory().getNonEquipmentItems().get(i);
-         if (s.getItem() == Items.ELYTRA && s.getDamageValue() == 0) {
-            return i;
+         if (s.getItem() == Items.ELYTRA && !this.isProtectedPreEnableChest(s)) {
+            int remaining = remainingElytraDurability(s);
+            if (remaining >= MIN_USABLE_ELYTRA_DURABILITY && remaining > bestRemaining) {
+               bestRemaining = remaining;
+               best = i;
+            }
          }
       }
 
-      return -1;
+      return best;
    }
 
    private long parseSeed(String s) {

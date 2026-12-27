@@ -70,7 +70,7 @@ public class FOKillAura extends Module {
       .add(
          new meteordevelopment.meteorclient.settings.BoolSetting.Builder()
             .name("切换回来")
-            .description("攻击结束后切回原来占用的快捷栏槽位（仅在开启「自动切换」时有效）.")
+            .description("攻击结束后切回原来占用的快捷栏槽位\n（仅在开启「自动切换」时有效）.")
             .defaultValue(false)
             .visible(this.autoSwitch::get)
             .build()
